@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Dashboard</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <!-- APP ROOT -->
+  <div id="app"></div>
+
+  <!-- deps -->
+  <script src="js/nav.js"></script>
+  <script src="js/layout.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      renderLayout({
+        containerId: 'app',
+        active: 'dashboard',
+        title: 'Panel de Control',
+        subtitle: 'Accesos rápidos y estado del sistema'
+      });
+
+      const page = document.getElementById('pageContent');
+
+      // Estado de caja
+      let estadoCaja = 'Cargando estado de caja...';
+      try {
+        const abierto = await hayTurnoAbierto();
+        estadoCaja = abierto ? 'Caja: TURNO ABIERTO' : 'Caja: SIN TURNO (Abrí caja para vender)';
+      } catch (e) {
+        estadoCaja = 'Caja: no se pudo verificar.';
+      }
+
+      page.innerHTML = `
+        <div class="grid" style="grid-template-columns: 1fr 1fr; gap:14px;">
+          <div class="card">
+            <h2>Estado</h2>
+            <div class="small">${estadoCaja}</div>
+          </div>
+
+          <div class="card">
+            <h2>Acciones rápidas</h2>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <button class="cta" id="goVenta">➕ Nueva Venta</button>
+              <button class="btn" id="goCaja">💰 Caja</button>
+              <button class="btn" id="goHistorial">📚 Historial</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('goVenta').addEventListener('click', async () => {
+        const abierto = await hayTurnoAbierto();
+        window.location.href = abierto ? './nueva-venta.html' : './abrir-caja.html';
+      });
+
+      document.getElementById('goCaja').addEventListener('click', async () => {
+        const turno = await getTurnoActivo();
+        window.location.href = turno ? './caja.html' : './abrir-caja.html';
+      });
+
+      document.getElementById('goHistorial').addEventListener('click', () => {
+        window.location.href = './historial-caja.html';
+      });
+    });
+  </script>
+</body>
+</html>

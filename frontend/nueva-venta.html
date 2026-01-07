@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Nueva Venta</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <!-- Layout Base44 -->
+  <div id="app"></div>
+
+  <script src="js/layout.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderLayout({ containerId: 'app', active: 'venta', title: 'Nueva Venta', subtitle: 'Registrar una nueva transacción' });
+
+      // Inyectamos el contenido real de la página dentro del layout
+      const page = document.getElementById('pageContent');
+      if (!page) return;
+
+      page.innerHTML = `
+        <div class="container">
+          <div class="header">
+            <div class="hgroup">
+              <h1>Nueva Venta</h1>
+              <p>Registrar una nueva transacción</p>
+            </div>
+            <button class="btn" id="btnVolver">Volver</button>
+          </div>
+
+          <div class="grid">
+            <!-- Col izquierda -->
+            <div class="left">
+
+              <div class="card" style="margin-top:14px;">
+                <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+                  <h2 style="margin:0;">Cliente</h2>
+                  <button class="btn" id="btnNuevoCliente" type="button">+ Nuevo cliente</button>
+                </div>
+
+                <div class="row" style="gap:10px;">
+                  <select class="input" id="clienteSelect" style="flex:1;">
+                    <option value="">Consumidor final</option>
+                  </select>
+                </div>
+
+                <div class="small" id="clienteHint" style="margin-top:8px; opacity:0.9;">
+                  Consumidor final (sin cliente).
+                </div>
+              </div>
+
+              <!-- Productos -->
+              <div class="card" style="margin-top:14px;">
+                <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+                  <h2 style="margin:0;">Productos</h2>
+                  <button class="btn" id="btnAgregarProducto">+ Agregar</button>
+                </div>
+
+                <div id="productosEmpty" class="emptybox">
+                  Agregá productos a la venta
+                </div>
+
+                <div id="productosTablaWrap" style="display:none;">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>Producto</th>
+                        <th style="width:110px;">Precio</th>
+                        <th style="width:90px;">Cant.</th>
+                        <th style="width:110px;">Subtotal</th>
+                        <th style="width:60px;"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyItems"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Descuento -->
+              <div class="card" style="margin-top:14px;">
+                <h2>Descuento</h2>
+                <div class="pillbar" id="descuentoPills">
+                  <button class="pill active" data-tipo="ninguno">Sin descuento</button>
+                  <button class="pill" data-tipo="porcentaje">% Porcentaje</button>
+                  <button class="pill" data-tipo="fijo">$ Monto fijo</button>
+                </div>
+
+                <div class="row" style="margin-top:10px;">
+                  <input class="input" id="descuentoValor" type="number" step="0.01" placeholder="Valor de descuento" disabled>
+                </div>
+                <div class="small" id="descuentoHelp">Elegí tipo y valor (si aplica).</div>
+              </div>
+
+              <!-- Método de pago -->
+              <div class="card" style="margin-top:14px;">
+                <h2>Método de pago</h2>
+                <div class="pillbar" id="pagoPills"></div>
+                <div class="small">Seleccioná un método de pago.</div>
+              </div>
+
+              <div class="row" style="margin-top:10px; justify-content:flex-end;">
+                <button class="btn" id="btnDividirPago" type="button">Dividir pago</button>
+              </div>
+
+              <!-- Notas -->
+              <div class="card" style="margin-top:14px;">
+                <h2>Notas (opcional)</h2>
+                <textarea id="notas" placeholder="Agregar notas o comentarios..."></textarea>
+              </div>
+            </div>
+
+            <!-- Col derecha -->
+            <div class="right">
+              <div class="card rightSummary">
+                <h2>Resumen</h2>
+                <div class="line"><span>Subtotal</span><span id="subTotalTxt">$0.00</span></div>
+                <div class="line"><span>Descuento</span><span id="descuentoTxt">$0.00</span></div>
+                <div class="total">
+                  <div class="label">Total</div>
+                  <div class="value" id="totalTxt">$0.00</div>
+                </div>
+
+                <button class="cta" id="btnRegistrar">Registrar Venta</button>
+                <div class="notice" id="msg"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal para agregar productos -->
+        <dialog id="dlgProductos">
+          <div class="card modal-card">
+            <div class="modal-header">
+              <h2>Agregar productos</h2>
+              <button class="btn" id="btnCerrarDlg" type="button">✕</button>
+            </div>
+
+            <div class="modal-body">
+              <div class="row" style="gap:10px; margin-bottom:10px;">
+                <input class="input" id="buscarProducto" placeholder="Buscar por nombre...">
+                <input class="input" id="cantProducto" type="number" min="1" value="1" style="max-width:120px;">
+              </div>
+
+              <div id="listaProductos"></div>
+            </div>
+
+            <div class="modal-footer">
+              <div class="small" style="flex:1;">
+                Tip: más adelante agregamos CRUD de productos para cargar tu catálogo real.
+              </div>
+              <button class="btn" id="btnCerrarDlg2" type="button">Cerrar</button>
+            </div>
+          </div>
+        </dialog>
+
+        <!-- Modal crear cliente -->
+        <dialog id="dlgCliente">
+          <div class="card" style="max-width:560px; margin:0 auto;">
+            <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+              <h2 style="margin:0;">Nuevo cliente</h2>
+              <button class="btn" id="btnCerrarClienteDlg" type="button">Cerrar</button>
+            </div>
+
+            <div class="row" style="gap:10px;">
+              <input class="input" id="cliNombre" placeholder="Nombre *">
+              <input class="input" id="cliTel" placeholder="Teléfono">
+            </div>
+
+            <div class="row" style="gap:10px; margin-top:10px;">
+              <input class="input" id="cliDni" placeholder="DNI">
+              <input class="input" id="cliEmail" placeholder="Email">
+            </div>
+
+            <div class="row" style="gap:10px; margin-top:10px;">
+              <select class="input" id="cliTipo">
+                <option value="CONSUMIDOR_FINAL" selected>Consumidor final</option>
+                <option value="HABITUAL">Cliente habitual</option>
+                <option value="TAPICERO">Tapicero</option>
+              </select>
+              <button class="btn" id="btnGuardarCliente" type="button">Guardar</button>
+            </div>
+
+            <div class="row" style="margin-top:10px;">
+              <textarea class="input" id="cliNotas" placeholder="Notas (opcional)" style="min-height:80px;"></textarea>
+            </div>
+
+            <div class="notice" id="msgCliente"></div>
+          </div>
+        </dialog>
+
+        <!-- Modal dividir pago -->
+        <dialog id="dlgPagos">
+          <div class="card modal-card" style="max-width:640px;">
+            <div class="modal-header">
+              <h2>Dividir pago</h2>
+              <button class="btn" id="btnCerrarPagos" type="button">✕</button>
+            </div>
+
+            <div class="modal-body">
+              <div class="small" style="margin-bottom:10px;">
+                Ingresá montos por método. La suma debe coincidir con el total.
+              </div>
+
+              <div class="row" style="gap:10px; margin-bottom:10px;">
+                <div style="flex:1;">
+                  <label class="small">Efectivo</label>
+                  <input class="input" id="pagoEfectivo" type="number" step="0.01" min="0" value="0">
+                </div>
+                <div style="flex:1;">
+                  <label class="small">Tarjeta Débito</label>
+                  <input class="input" id="pagoDebito" type="number" step="0.01" min="0" value="0">
+                </div>
+              </div>
+
+              <div class="row" style="gap:10px; margin-bottom:10px;">
+                <div style="flex:1;">
+                  <label class="small">Tarjeta Crédito</label>
+                  <input class="input" id="pagoCredito" type="number" step="0.01" min="0" value="0">
+                </div>
+                <div style="flex:1;">
+                  <label class="small">Transferencia</label>
+                  <input class="input" id="pagoTransferencia" type="number" step="0.01" min="0" value="0">
+                </div>
+              </div>
+
+              <div class="row" style="gap:10px; margin-bottom:10px;">
+                <div style="flex:1;">
+                  <label class="small">Mercado Pago</label>
+                  <input class="input" id="pagoMP" type="number" step="0.01" min="0" value="0">
+                </div>
+                <div style="flex:1;"></div>
+              </div>
+
+              <div class="card" style="margin-top:10px;">
+                <div class="line"><span>Total</span><span id="pagoTotalTxt">$0.00</span></div>
+                <div class="line"><span>Pagado</span><span id="pagoPagadoTxt">$0.00</span></div>
+                <div class="line"><span>Restante</span><span id="pagoRestanteTxt">$0.00</span></div>
+                <div class="notice" id="pagoMsg"></div>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button class="btn" id="btnAutoCompletarEfectivo" type="button">Todo en efectivo</button>
+              <button class="cta" id="btnConfirmarPagos" type="button">Confirmar</button>
+            </div>
+          </div>
+        </dialog>
+      `;
+    });
+  </script>
+
+  <!-- Tu lógica existente -->
+  <script src="./pos.js"></script>
+</body>
+</html>

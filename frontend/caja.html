@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Resumen de Caja</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="hgroup">
+        <h1>Resumen de Caja</h1>
+        <p id="turnoInfo">Cargando turno...</p>
+      </div>
+      <button class="btn" id="btnVolver">Volver</button>
+    </div>
+
+    <!-- Datos del turno -->
+    <div class="grid" style="grid-template-columns:1fr 1fr; margin-bottom:20px;">
+      <div class="card">
+        <h2>Turno</h2>
+        <div class="line"><span>Tipo</span><span id="turnoTipo">–</span></div>
+        <div class="line"><span>Apertura</span><span id="turnoApertura">–</span></div>
+        <div class="line"><span>Monto inicial</span><span id="turnoInicial">–</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Totales por medio de pago</h2>
+        <div id="totalesPagos">
+          <div class="small">Cargando...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ventas -->
+    <div class="card">
+      <h2>Ventas del turno</h2>
+
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th style="text-align:right;">Total</th>
+          </tr>
+        </thead>
+        <tbody id="tablaVentas">
+          <tr>
+            <td colspan="3" class="small">Cargando ventas...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+      <!-- EGRESOS -->
+    <div class="card" style="margin-top:14px;">
+      <h2>Egresos del turno</h2>
+
+      <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px; margin-top:10px;">
+        <div>
+          <label class="small" for="egresoMonto">Monto</label>
+          <input id="egresoMonto" class="input" type="number" min="1" step="0.01" placeholder="Ej: 5000" />
+        </div>
+
+        <div>
+          <label class="small" for="egresoMotivo">Motivo</label>
+          <input id="egresoMotivo" class="input" type="text" placeholder="Ej: Compra insumos / Flete" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; margin-top:12px;">
+        <button class="btn" id="btnRegistrarEgreso">Registrar egreso</button>
+        <div class="small" id="egresoMsg"></div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Motivo</th>
+              <th style="text-align:right;">Monto</th>
+            </tr>
+          </thead>
+          <tbody id="tablaEgresos">
+            <tr><td colspan="3" class="small">Cargando egresos...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+
+  <script src="./caja.js"></script>
+</body>
+</html>

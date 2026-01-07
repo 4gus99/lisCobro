@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Historial de Caja</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <!-- Layout -->
+  <div id="app"></div>
+
+<script src="js/layout.js"></script>
+
+<script>
+  console.log('layout.js cargado?', typeof renderLayout);
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    renderLayout({
+      containerId: 'app',
+      active: 'historial',
+      title: 'Historial de Caja',
+      subtitle: 'Turnos abiertos y cerrados'
+    });
+
+    const page = document.getElementById('pageContent');
+    if (!page) return;
+
+      page.innerHTML = `
+        <div class="container">
+
+          <div class="header">
+            <div class="hgroup">
+              <h1>Historial de Caja</h1>
+              <p class="small">Turnos abiertos y cerrados</p>
+            </div>
+            <button class="btn" id="btnVolver">Volver</button>
+          </div>
+
+          <div class="card">
+            <h2>Turnos</h2>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Turno</th>
+                  <th>Apertura</th>
+                  <th>Cierre</th>
+                  <th>Estado</th>
+                  <th style="text-align:right;">Inicial</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tablaTurnos">
+                <tr>
+                  <td colspan="7" class="small">Cargando...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <h2>Detalle del turno</h2>
+            <div id="detalleTurno" class="small">
+              Seleccioná un turno para ver el detalle.
+            </div>
+          </div>
+
+        </div>
+      `;
+    });
+
+          // Cargar historial-caja.js DESPUÉS de inyectar el HTML
+      const script = document.createElement('script');
+      script.src = 'js/historial-caja.js';
+
+      script.onload = () => {
+        if (window.initHistorialCaja) window.initHistorialCaja();
+        else console.error('initHistorialCaja no existe en historial-caja.js');
+      };
+
+      document.body.appendChild(script);
+
+
+  </script>
+
+ 
+
+</body>
+</html>
