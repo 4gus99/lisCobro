@@ -1,213 +1,146 @@
-window.initHistorialCaja = function initHistorialCaja() {
+// frontend/js/historial-caja.js
+// Se inicializa llamando: window.initHistorialCaja()
+// (No usamos DOMContentLoaded acá porque el HTML se inyecta dinámicamente)
 
+window.initHistorialCaja = async function initHistorialCaja() {
+  // ===============================
+  // Helpers
+  // ===============================
+  const $ = (id) => document.getElementById(id);
 
-// ===============================
-// Helpers
-// ===============================
-const $ = (id) => document.getElementById(id);
-
-function money(n) {
-  const num = Number(n || 0);
-  return num.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function fmtDate(s) {
-  if (!s) return '-';
-  const d = new Date(s);
-  if (isNaN(d.getTime())) return String(s);
-  return d.toLocaleString('es-AR');
-}
-
-async function apiGet(url) {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`HTTP ${res.status} ${url} ${txt}`);
-  }
-  return res.json();
-}
-
-// ===============================
-// Rutas reales de TU backend
-// ===============================
-const URL_TURNOS = '/api/caja/turnos';
-const URL_RESUMEN_TURNO = (turnoId) => `/api/caja/resumen/${turnoId}`;
-
-// ===============================
-// Render tabla turnos
-// ===============================
-async function cargarTurnos() {
-  const tbody = $('tablaTurnos');
-  tbody.innerHTML = `<tr><td colspan="7" class="small">Cargando...</td></tr>`;
-
-  const turnos = await apiGet(URL_TURNOS);
-
-  if (!Array.isArray(turnos) || turnos.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="small">No hay turnos para mostrar.</td></tr>`;
-    return;
+  function money(n) {
+    const num = Number(n || 0);
+    return num.toLocaleString('es-AR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
-  tbody.innerHTML = '';
-
-  for (const t of turnos) {
-    const id = t.id;
-    const tipo_turno = t.tipo_turno || '-';
-    const apertura = fmtDate(t.fecha_apertura);
-    const cierre = fmtDate(t.fecha_cierre);
-    const estado = t.estado || (t.fecha_cierre ? 'CERRADO' : 'ABIERTO');
-    const inicial = money(t.monto_inicial);
-
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${id}</td>
-      <td>${tipo_turno}</td>
-      <td>${apertura}</td>
-      <td>${cierre}</td>
-      <td>${estado}</td>
-      <td style="text-align:right;">${inicial}</td>
-      <td style="text-align:right;">
-        <button class="btn" data-turno-id="${id}">Ver</button>
-      </td>
-    `;
-
-    tr.querySelector('button').addEventListener('click', () => verDetalleTurno(id));
-    tbody.appendChild(tr);
-  }
-}
-
-// ===============================
-// Detalle de turno
-// ===============================
-function renderTotalesPorMedio(totales) {
-  if (!totales || totales.length === 0) {
-    return `<div class="small">Sin pagos registrados en este turno.</div>`;
+  function fmtDate(s) {
+    if (!s) return '-';
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return String(s);
+    return d.toLocaleString('es-AR');
   }
 
-  const rows = totales.map(x => {
-    const medio = x.medio_pago || '-';
-    const total = money(x.total || 0);
-    return `<tr><td>${medio}</td><td style="text-align:right;">${total}</td></tr>`;
-  }).join('');
-
-  return `
-    <table class="table" style="margin-top:10px;">
-      <thead>
-        <tr>
-          <th>Medio</th>
-          <th style="text-align:right;">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows}
-      </tbody>
-    </table>
-  `;
-}
-
-function renderVentas(ventas) {
-  if (!ventas || ventas.length === 0) {
-    return `<div class="small">Sin ventas registradas en este turno.</div>`;
+  async function apiGet(url) {
+    const res = await fetch(url);
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status} ${url} ${txt}`);
+    }
+    return res.json();
   }
 
-  const rows = ventas.map(v => {
-    const id = v.id;
-    const fecha = fmtDate(v.fecha);
-    const cliente = v.cliente_nombre || '-';
-    const total = money(v.total);
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${fecha}</td>
-        <td>${cliente}</td>
-        <td style="text-align:right;">${total}</td>
-      </tr>
-    `;
-  }).join('');
+  // ===============================
+  // Rutas backend
+  // ===============================
+  const URL_TURNOS = '/api/caja/turnos';
+  const URL_RESUMEN_TURNO = (id) => `/api/caja/resumen/${id}`;
 
-  return `
-    <table class="table" style="margin-top:10px;">
-      <thead>
-        <tr>
-          <th>Venta</th>
-          <th>Fecha</th>
-          <th>Cliente</th>
-          <th style="text-align:right;">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows}
-      </tbody>
-    </table>
-  `;
-}
+  // ===============================
+  // Botón volver
+  // ===============================
+  function configurarVolver() {
+    const btnVolver = $('btnVolver');
+    if (!btnVolver) return;
 
-async function verDetalleTurno(turnoId) {
-  const box = $('detalleTurno');
-  box.innerHTML = `<div class="small">Cargando detalle del turno ${turnoId}...</div>`;
-
-  try {
-    const data = await apiGet(URL_RESUMEN_TURNO(turnoId));
-    const turno = data.turno;
-    const totales = data.totales_por_medio || [];
-    const ventas = data.ventas || [];
-
-    const html = `
-      <div class="small">
-        <strong>Turno #${turno.id}</strong> — <strong>${turno.tipo_turno}</strong> — <strong>${turno.estado}</strong>
-      </div>
-
-      <div class="small" style="margin-top:8px;">
-        <strong>Apertura:</strong> ${fmtDate(turno.fecha_apertura)}<br/>
-        <strong>Cierre:</strong> ${fmtDate(turno.fecha_cierre)}<br/>
-        <strong>Inicial:</strong> ${money(turno.monto_inicial)}
-      </div>
-
-      <div style="margin-top:12px;">
-        <h3 style="margin:10px 0 6px;">Totales por medio</h3>
-        ${renderTotalesPorMedio(totales)}
-      </div>
-
-      <div style="margin-top:12px;">
-        <h3 style="margin:10px 0 6px;">Ventas del turno</h3>
-        ${renderVentas(ventas)}
-      </div>
-    `;
-
-    box.innerHTML = html;
-  } catch (err) {
-    box.innerHTML = `<div class="small" style="color:#ff6a3d;">Error cargando detalle: ${err.message}</div>`;
+    // Evita duplicar listeners si init se llama 2 veces por error
+    btnVolver.onclick = () => {
+      window.location.href = 'index.html';
+    };
   }
-}
 
-// ===============================
-// Botón volver
-// ===============================
-function configurarVolver() {
-  const btn = $('btnVolver');
-  if (!btn) return;
-  btn.addEventListener('click', () => {
-    window.location.href = 'index.html';
-  });
-}
+  // ===============================
+  // Detalle de turno
+  // ===============================
+  async function verDetalleTurno(id) {
+    const box = $('detalleTurno');
+    if (!box) return;
 
-// ===============================
-// Init
-// ===============================
-document.addEventListener('DOMContentLoaded', async () => {
+    box.innerHTML = `<div class="small">Cargando detalle...</div>`;
+
+    try {
+      const data = await apiGet(URL_RESUMEN_TURNO(id));
+      const turno = data.turno;
+
+      box.innerHTML = `
+        <div class="small">
+          <strong>Turno #${turno.id}</strong> — ${turno.tipo_turno}
+        </div>
+
+        <div class="small" style="margin-top:6px;">
+          <strong>Apertura:</strong> ${fmtDate(turno.fecha_apertura)}<br>
+          <strong>Cierre:</strong> ${fmtDate(turno.fecha_cierre)}<br>
+          <strong>Inicial:</strong> ${money(turno.monto_inicial)}
+        </div>
+      `;
+    } catch (e) {
+      box.innerHTML = `<div class="small" style="color:#f87171;">${e.message}</div>`;
+    }
+  }
+
+  // ===============================
+  // Tabla de turnos
+  // ===============================
+  async function cargarTurnos() {
+    const tbody = $('tablaTurnos');
+    if (!tbody) throw new Error('No existe #tablaTurnos (HTML no inyectado o IDs cambiados).');
+
+    tbody.innerHTML = `<tr><td colspan="7" class="small">Cargando...</td></tr>`;
+
+    const turnos = await apiGet(URL_TURNOS);
+
+    if (!Array.isArray(turnos) || turnos.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="small">No hay turnos.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = '';
+
+    for (const t of turnos) {
+      const tr = document.createElement('tr');
+
+      tr.innerHTML = `
+        <td>${t.id}</td>
+        <td>${t.tipo_turno || '-'}</td>
+        <td>${fmtDate(t.fecha_apertura)}</td>
+        <td>${fmtDate(t.fecha_cierre)}</td>
+        <td>${t.estado || (t.fecha_cierre ? 'CERRADO' : 'ABIERTO')}</td>
+        <td style="text-align:right;">${money(t.monto_inicial)}</td>
+        <td style="text-align:right;">
+          <button class="btn" type="button">Ver</button>
+        </td>
+      `;
+
+      const btnVer = tr.querySelector('button');
+      if (btnVer) {
+        btnVer.addEventListener('click', () => verDetalleTurno(t.id));
+      }
+
+      tbody.appendChild(tr);
+    }
+  }
+
+  // ===============================
+  // Arranque
+  // ===============================
   configurarVolver();
 
   try {
     await cargarTurnos();
-  } catch (err) {
-    $('tablaTurnos').innerHTML = `
-      <tr>
-        <td colspan="7" class="small" style="color:#ff6a3d;">
-          Error cargando turnos: ${err.message}
-        </td>
-      </tr>
-    `;
+  } catch (e) {
+    const tbody = $('tablaTurnos');
+    if (tbody) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="small" style="color:#f87171;">
+            ${e.message}
+          </td>
+        </tr>
+      `;
+    } else {
+      console.error(e);
+    }
   }
-});
-
-
 };

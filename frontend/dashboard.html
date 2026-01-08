@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Sedería – Dashboard</title>
+  <title>Sedería – Panel</title>
   <link rel="stylesheet" href="./pos.css">
 </head>
 <body>
 
-  <!-- APP ROOT -->
   <div id="app"></div>
 
-  <!-- deps -->
-  <script src="js/nav.js"></script>
+  <!-- Layout + helpers (sin barra superior) -->
   <script src="js/layout.js"></script>
+  <script src="js/nav.js"></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -21,52 +20,105 @@
         containerId: 'app',
         active: 'dashboard',
         title: 'Panel de Control',
-        subtitle: 'Accesos rápidos y estado del sistema'
+        subtitle: 'Gestión de cobros – Sedería'
       });
 
       const page = document.getElementById('pageContent');
-
-      // Estado de caja
-      let estadoCaja = 'Cargando estado de caja...';
-      try {
-        const abierto = await hayTurnoAbierto();
-        estadoCaja = abierto ? 'Caja: TURNO ABIERTO' : 'Caja: SIN TURNO (Abrí caja para vender)';
-      } catch (e) {
-        estadoCaja = 'Caja: no se pudo verificar.';
-      }
+      if (!page) return;
 
       page.innerHTML = `
-        <div class="grid" style="grid-template-columns: 1fr 1fr; gap:14px;">
-          <div class="card">
-            <h2>Estado</h2>
-            <div class="small">${estadoCaja}</div>
+        <div class="container" style="max-width:1100px;">
+
+          <div class="dashTopActions">
+            <button class="cta" id="btnNuevaVenta" type="button">➕ Nueva Venta</button>
+            <button class="btn" id="btnIrCaja" type="button">💰 Caja</button>
+            <button class="btn" id="btnIrHistorial" type="button">📚 Historial</button>
           </div>
 
-          <div class="card">
-            <h2>Acciones rápidas</h2>
-            <div style="display:flex; flex-direction:column; gap:10px;">
-              <button class="cta" id="goVenta">➕ Nueva Venta</button>
-              <button class="btn" id="goCaja">💰 Caja</button>
-              <button class="btn" id="goHistorial">📚 Historial</button>
+          <div class="dashGrid">
+            <div class="card">
+              <h2>Estado</h2>
+              <div class="small" id="estadoCaja">Cargando estado...</div>
+              <div style="margin-top:10px;" class="small" id="estadoDetalle"></div>
+            </div>
+
+            <div class="card">
+              <h2>Accesos rápidos</h2>
+              <div class="dashQuick">
+                <button class="dashLink" id="qNuevaVenta" type="button">
+                  <span class="ico">➕</span><span>Nueva Venta</span><span class="go">→</span>
+                </button>
+                <button class="dashLink" id="qAbrirCaja" type="button">
+                  <span class="ico">🔓</span><span>Abrir Caja</span><span class="go">→</span>
+                </button>
+                <button class="dashLink" id="qHistorial" type="button">
+                  <span class="ico">📚</span><span>Historial de Caja</span><span class="go">→</span>
+                </button>
+              </div>
             </div>
           </div>
+
         </div>
       `;
 
-      document.getElementById('goVenta').addEventListener('click', async () => {
-        const abierto = await hayTurnoAbierto();
-        window.location.href = abierto ? './nueva-venta.html' : './abrir-caja.html';
-      });
+      const btnNuevaVenta = document.getElementById('btnNuevaVenta');
+      const btnIrCaja = document.getElementById('btnIrCaja');
+      const btnIrHistorial = document.getElementById('btnIrHistorial');
+      const qNuevaVenta = document.getElementById('qNuevaVenta');
+      const qAbrirCaja = document.getElementById('qAbrirCaja');
+      const qHistorial = document.getElementById('qHistorial');
 
-      document.getElementById('goCaja').addEventListener('click', async () => {
-        const turno = await getTurnoActivo();
+      // Navegación simple
+      btnIrHistorial.addEventListener('click', () => window.location.href = './historial-caja.html');
+      qHistorial.addEventListener('click', () => window.location.href = './historial-caja.html');
+
+      // Caja: si hay turno => caja.html, si no => abrir-caja.html
+      btnIrCaja.addEventListener('click', async () => {
+        const turno = (typeof getTurnoActivo === 'function') ? await getTurnoActivo() : null;
         window.location.href = turno ? './caja.html' : './abrir-caja.html';
       });
 
-      document.getElementById('goHistorial').addEventListener('click', () => {
-        window.location.href = './historial-caja.html';
-      });
+      qAbrirCaja.addEventListener('click', () => window.location.href = './abrir-caja.html');
+
+      // Nueva venta: no vender sin turno abierto
+      async function irNuevaVenta() {
+        const abierto = (typeof hayTurnoAbierto === 'function') ? await hayTurnoAbierto() : true;
+        window.location.href = abierto ? './nueva-venta.html' : './abrir-caja.html';
+      }
+      btnNuevaVenta.addEventListener('click', irNuevaVenta);
+      qNuevaVenta.addEventListener('click', irNuevaVenta);
+
+      // Estado de caja en dashboard
+      const estadoCaja = document.getElementById('estadoCaja');
+      const estadoDetalle = document.getElementById('estadoDetalle');
+
+      try {
+        const turno = (typeof getTurnoActivo === 'function') ? await getTurnoActivo() : null;
+
+        if (!turno) {
+          estadoCaja.textContent = 'No hay turno abierto.';
+          estadoDetalle.innerHTML = 'Acción recomendada: <strong>Abrir Caja</strong>.';
+          return;
+        }
+
+        // turno puede venir como objeto o string (según tu backend)
+        if (typeof turno === 'object' && turno !== null) {
+          estadoCaja.textContent = `Turno ${turno.tipo_turno || ''} ABIERTO`;
+          estadoDetalle.innerHTML = `
+            <div class="line"><span>ID</span><span>${turno.id ?? '-'}</span></div>
+            <div class="line"><span>Apertura</span><span>${turno.fecha_apertura ?? '-'}</span></div>
+            <div class="line"><span>Inicial</span><span>${Number(turno.monto_inicial || 0).toLocaleString('es-AR')}</span></div>
+          `;
+        } else {
+          estadoCaja.textContent = 'Turno ABIERTO';
+          estadoDetalle.textContent = String(turno);
+        }
+      } catch (e) {
+        estadoCaja.textContent = 'No se pudo obtener el estado.';
+        estadoDetalle.textContent = 'Revisá que el backend esté corriendo.';
+      }
     });
   </script>
+
 </body>
 </html>

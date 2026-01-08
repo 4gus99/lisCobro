@@ -8,19 +8,28 @@
 </head>
 <body>
 
-  <!-- Layout Base44 -->
+  <!-- Layout -->
   <div id="app"></div>
 
+  <!-- 1) Layout -->
   <script src="js/layout.js"></script>
+
+  <!-- 2) Render + Inyección + carga del JS de la página -->
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      // Sidebar activo en "caja" (porque abrir caja pertenece a Caja)
-      renderLayout({ containerId: 'app', active: 'caja', title: 'Abrir Caja', subtitle: 'Apertura de turno' });
+      renderLayout({
+        containerId: 'app',
+        active: 'caja',
+        title: 'Abrir Caja',
+        subtitle: 'Abrí un turno para empezar a vender'
+      });
 
       const page = document.getElementById('pageContent');
-      if (!page) return;
+      if (!page) {
+        console.error('No existe #pageContent (layout no lo creó).');
+        return;
+      }
 
-      // Inyectamos el HTML original adentro del layout (mismos IDs)
       page.innerHTML = `
         <div class="container">
 
@@ -29,7 +38,7 @@
               <h1>Abrir Caja</h1>
               <p id="estadoTurno" class="small">Cargando estado...</p>
             </div>
-            <button class="btn" id="btnVolver">Volver</button>
+            <button class="btn" id="btnVolver" type="button">Volver</button>
           </div>
 
           <div class="grid" style="grid-template-columns:1fr 1fr; gap:14px;">
@@ -47,7 +56,7 @@
                 <input class="input" id="montoInicial" type="number" min="0" step="0.01" placeholder="Ej: 20000">
               </div>
 
-              <button class="cta" id="btnAbrirCaja" style="margin-top:14px;">Abrir Caja</button>
+              <button class="cta" id="btnAbrirCaja" style="margin-top:14px;" type="button">Abrir Caja</button>
 
               <div class="notice" id="msg"></div>
             </div>
@@ -55,7 +64,7 @@
             <div class="card">
               <h2>Turno actual</h2>
               <div class="small" id="turnoActualBox">Sin datos todavía.</div>
-              <button class="btn" id="btnIrResumen" style="margin-top:12px; display:none;">
+              <button class="btn" id="btnIrResumen" style="margin-top:12px; display:none;" type="button">
                 Ir a Resumen de Caja
               </button>
             </div>
@@ -63,11 +72,23 @@
 
         </div>
       `;
+
+      // 3) Cargar abrir-caja.js DESPUÉS de inyectar HTML
+      const script = document.createElement('script');
+      script.src = './abrir-caja.js'; // según tu estructura, está en /frontend
+
+      script.onload = () => {
+        if (window.initAbrirCaja) window.initAbrirCaja();
+        else console.error('initAbrirCaja no existe en abrir-caja.js');
+      };
+
+      script.onerror = () => {
+        console.error('No se pudo cargar ./abrir-caja.js (revisar ruta y nombre).');
+      };
+
+      document.body.appendChild(script);
     });
   </script>
-
-  <!-- Lógica EXISTENTE (no se toca) -->
-  <script src="./abrir-caja.js"></script>
 
 </body>
 </html>
