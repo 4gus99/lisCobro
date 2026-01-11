@@ -11,14 +11,47 @@
   <!-- Layout Base44 -->
   <div id="app"></div>
 
+  <!-- Layout -->
   <script src="js/layout.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      renderLayout({ containerId: 'app', active: 'venta', title: 'Nueva Venta', subtitle: 'Registrar una nueva transacción' });
 
-      // Inyectamos el contenido real de la página dentro del layout
+  <!-- Boot de página (SIN DOMContentLoaded) -->
+  <script>
+    (function bootNuevaVenta() {
+
+      // -------- util: cargar script con cache-busting y promesa --------
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+
+          const s = document.createElement('script');
+          if (id) s.id = id;
+
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+
+          console.log('[boot] Cargando:', s.src);
+
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+
+          document.body.appendChild(s);
+        });
+      }
+
+      // 1) Render layout
+      renderLayout({
+        containerId: 'app',
+        active: 'venta',
+        title: 'Nueva Venta',
+        subtitle: 'Registrar una nueva transacción'
+      });
+
+      // 2) Inyectar contenido dentro del layout
       const page = document.getElementById('pageContent');
-      if (!page) return;
+      if (!page) {
+        console.error('No existe #pageContent. Revisá layout.js');
+        return;
+      }
 
       page.innerHTML = `
         <div class="container">
@@ -27,7 +60,7 @@
               <h1>Nueva Venta</h1>
               <p>Registrar una nueva transacción</p>
             </div>
-            <button class="btn" id="btnVolver">Volver</button>
+            <button class="btn" id="btnVolver" type="button">Volver</button>
           </div>
 
           <div class="grid">
@@ -40,10 +73,30 @@
                   <button class="btn" id="btnNuevoCliente" type="button">+ Nuevo cliente</button>
                 </div>
 
+                <!-- SELECT REAL (compatibilidad / backend) -->
+                <select class="input" id="clienteSelect" style="display:none;">
+                  <option value="">Consumidor final</option>
+                </select>
+
+                <!-- COMBOBOX (UI Base44-like) -->
                 <div class="row" style="gap:10px;">
-                  <select class="input" id="clienteSelect" style="flex:1;">
-                    <option value="">Consumidor final</option>
-                  </select>
+                  <button class="btn" id="clienteComboBtn" type="button" style="flex:1;">
+                    <span id="clienteComboTxt">Consumidor final</span>
+                  </button>
+                </div>
+
+                <!-- POPOVER -->
+                <div id="clientePopover" class="card" style="display:none; position:absolute; width: 520px; padding:12px;">
+                  <div class="row" style="gap:10px; margin-bottom:10px;">
+                    <input class="input" id="clienteBuscar" placeholder="Buscar cliente (nombre, teléfono, DNI)...">
+                    <button class="btn" id="clienteCerrarPopover" type="button" style="max-width:110px;">Cerrar</button>
+                  </div>
+
+                  <div id="clienteResultados" class="clienteResultados"></div>
+
+                  <div class="small" style="margin-top:10px; opacity:.9;">
+                    Tip: Enter selecciona. Esc cierra. ↑/↓ navega.
+                  </div>
                 </div>
 
                 <div class="small" id="clienteHint" style="margin-top:8px; opacity:0.9;">
@@ -55,7 +108,7 @@
               <div class="card" style="margin-top:14px;">
                 <div class="row" style="justify-content:space-between; margin-bottom:10px;">
                   <h2 style="margin:0;">Productos</h2>
-                  <button class="btn" id="btnAgregarProducto">+ Agregar</button>
+                  <button class="btn" id="btnAgregarProducto" type="button">+ Agregar</button>
                 </div>
 
                 <div id="productosEmpty" class="emptybox">
@@ -78,13 +131,105 @@
                 </div>
               </div>
 
+              <!-- ===============================
+                   SELECTOR DE TELAS
+              =============================== -->
+              <div class="card" id="selectorTelas" style="margin-top:14px;">
+                <h2>Seleccionar Tela</h2>
+
+                <div class="telasGrid">
+
+                  <button class="telaCard" data-familia="Friselina" type="button">
+                    <div class="telaNombre">Friselina</div>
+                    <div class="telaSub">Fina · Gruesa · Mega</div>
+                  </button>
+
+                  <button class="telaCard" data-familia="Tusor" type="button">
+                    <div class="telaNombre">Tusor</div>
+                    <div class="telaSub">Liso · Rayas · Gasa</div>
+                  </button>
+
+                  <button class="telaCard" data-familia="Cristal" type="button">
+                    <div class="telaNombre">Cristal</div>
+                    <div class="telaSub">Fino · Grueso · Estampado</div>
+                  </button>
+
+                  <button class="telaCard" data-familia="Polar" type="button">
+                    <div class="telaNombre">Polar</div>
+                    <div class="telaSub">Liso · Estampado · Pesado</div>
+                  </button>
+
+                  <button class="telaCard" data-familia="Gabardina" type="button">
+                    <div class="telaNombre">Gabardina</div>
+                    <div class="telaSub">Liviana · Pesada · Elastizada</div>
+                  </button>
+
+                  <button class="telaCard" data-familia="Tul" type="button">
+                    <div class="telaNombre">Tul</div>
+                    <div class="telaSub">Liso · Bordado · Brillo</div>
+                  </button>
+
+                </div>
+              </div>
+
+              <!-- ===============================
+                   MODAL VARIANTES + METROS
+              =============================== -->
+              <dialog id="dlgTelaVariantes">
+                <div class="card modal-card" style="max-width:720px;">
+
+                  <div class="modal-header">
+                    <h2 id="tituloTela">Tela</h2>
+                    <button class="btn" id="btnCerrarTela" type="button">✕</button>
+                  </div>
+
+                  <div class="modal-body">
+                    <section class="bloque">
+                      <h3>Variante</h3>
+                      <div class="variantesList" id="listaVariantes"></div>
+                    </section>
+
+                    <section class="bloque">
+                      <h3>Cantidad (metros)</h3>
+
+                      <div class="metrosControl">
+                        <button class="btn btn-step" id="btnMenos" type="button">−</button>
+
+                        <input
+                          type="number"
+                          id="inputMetros"
+                          min="0.3"
+                          step="0.1"
+                          value="0.3"
+                        />
+
+                        <button class="btn btn-step" id="btnMas" type="button">+</button>
+                      </div>
+
+                      <div class="presets" id="presetsMetros">
+                        <button class="btn btn-preset" data-metros="0.3" type="button">0.3 m</button>
+                        <button class="btn btn-preset" data-metros="0.5" type="button">0.5 m</button>
+                        <button class="btn btn-preset" data-metros="1" type="button">1 m</button>
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="modal-footer">
+                    <button class="btn btn-primary" id="btnAgregarTela" type="button">
+                      Agregar al POS
+                    </button>
+                  </div>
+
+                </div>
+              </dialog>
+
               <!-- Descuento -->
               <div class="card" style="margin-top:14px;">
                 <h2>Descuento</h2>
                 <div class="pillbar" id="descuentoPills">
-                  <button class="pill active" data-tipo="ninguno">Sin descuento</button>
-                  <button class="pill" data-tipo="porcentaje">% Porcentaje</button>
-                  <button class="pill" data-tipo="fijo">$ Monto fijo</button>
+                  <button class="pill active" data-tipo="ninguno" type="button">Sin descuento</button>
+                  <button class="pill" data-tipo="porcentaje" type="button">% Porcentaje</button>
+                  <button class="pill" data-tipo="fijo" type="button">$ Monto fijo</button>
                 </div>
 
                 <div class="row" style="margin-top:10px;">
@@ -122,7 +267,7 @@
                   <div class="value" id="totalTxt">$0.00</div>
                 </div>
 
-                <button class="cta" id="btnRegistrar">Registrar Venta</button>
+                <button class="cta" id="btnRegistrar" type="button">Registrar Venta</button>
                 <div class="notice" id="msg"></div>
               </div>
             </div>
@@ -139,11 +284,20 @@
 
             <div class="modal-body">
               <div class="row" style="gap:10px; margin-bottom:10px;">
-                <input class="input" id="buscarProducto" placeholder="Buscar por nombre...">
+                <input class="input" id="buscarProducto" placeholder="Buscar producto...">
+                <select class="input" id="filtroCategoria" style="max-width:220px;">
+                  <option value="todas">Todas</option>
+                </select>
                 <input class="input" id="cantProducto" type="number" min="1" value="1" style="max-width:120px;">
               </div>
 
-              <div id="listaProductos"></div>
+              <div class="small" id="productosCount" style="margin-bottom:10px; opacity:.9;"></div>
+
+              <div id="productosGrid" class="productosGrid"></div>
+
+              <div id="productosEmpty2" class="emptybox" style="display:none; margin-top:10px;">
+                No se encontraron productos.
+              </div>
             </div>
 
             <div class="modal-footer">
@@ -172,6 +326,15 @@
               <input class="input" id="cliDni" placeholder="DNI">
               <input class="input" id="cliEmail" placeholder="Email">
             </div>
+            
+            <!-- Sugerencias anti-duplicados (Base44-like) -->
+<div id="cliSimilaresWrap" style="margin-top:10px; display:none;">
+  <div class="small" style="margin-bottom:6px; opacity:.9;">
+    ¿Ya existe este cliente? (seleccioná uno para evitar duplicados)
+  </div>
+  <div id="cliSimilares" class="cliSimilares"></div>
+</div>
+
 
             <div class="row" style="gap:10px; margin-top:10px;">
               <select class="input" id="cliTipo">
@@ -248,10 +411,35 @@
           </div>
         </dialog>
       `;
-    });
+
+      // 3) Cargar scripts en orden seguro:
+      (async function () {
+        try {
+          await loadScriptOnce('./pos.js', 'posjs');
+          console.log('[boot] pos cargado. typeof initPos =', typeof window.initPos);
+
+          if (typeof window.initPos === 'function') {
+            await window.initPos();
+          } else {
+            console.error('initPos no existe en pos.js');
+          }
+
+          await loadScriptOnce('./js/selector-telas.js', 'selectorTelasJs');
+          console.log('[boot] selector-telas cargado. typeof initSelectorTelas =', typeof window.initSelectorTelas);
+
+          if (typeof window.initSelectorTelas === 'function') {
+            window.initSelectorTelas();
+          } else {
+            console.error('initSelectorTelas no existe en selector-telas.js');
+          }
+
+        } catch (e) {
+          console.error('[boot] Error cargando scripts:', e.message);
+        }
+      })();
+
+    })();
   </script>
 
-  <!-- Tu lógica existente -->
-  <script src="./pos.js"></script>
 </body>
 </html>

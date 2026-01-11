@@ -8,15 +8,21 @@
 </head>
 <body>
 
-  <!-- Layout -->
   <div id="app"></div>
 
   <!-- 1) Layout -->
   <script src="js/layout.js"></script>
 
-  <!-- 2) Render + Inyección + carga del JS de la página -->
+  <!-- 2) Boot de página (SIN DOMContentLoaded) -->
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    (function bootCaja() {
+      // Asegura que layout.js ya cargó
+      if (typeof renderLayout !== 'function') {
+        console.error('renderLayout no existe. Revisar carga de js/layout.js');
+        return;
+      }
+
+      // 1) Render layout
       renderLayout({
         containerId: 'app',
         active: 'caja',
@@ -24,13 +30,13 @@
         subtitle: 'Ventas, medios de pago y egresos'
       });
 
+      // 2) Inyectar HTML real
       const page = document.getElementById('pageContent');
       if (!page) {
         console.error('No existe #pageContent (layout no lo creó).');
         return;
       }
 
-      // Inyectamos el HTML REAL de Caja
       page.innerHTML = `
         <div class="container">
 
@@ -119,21 +125,26 @@
         </div>
       `;
 
-      // 3) Cargar caja.js DESPUÉS de inyectar HTML
+      // 3) Cargar caja.js DESPUÉS del HTML real
       const script = document.createElement('script');
-      script.src = './caja.js'; // OJO: según tu estructura, caja.js está en /frontend (no en /frontend/js)
+
+      // IMPORTANTE: tu caja.js está en /frontend/caja.js (raíz), NO en /frontend/js/
+      script.src = './caja.js';
 
       script.onload = () => {
-        if (window.initCaja) window.initCaja();
-        else console.error('initCaja no existe en caja.js');
+        if (typeof window.initCaja === 'function') {
+          window.initCaja();
+        } else {
+          console.error('initCaja no existe en ./caja.js');
+        }
       };
 
       script.onerror = () => {
-        console.error('No se pudo cargar ./caja.js (revisar ruta/nombre).');
+        console.error('No se pudo cargar ./caja.js. Revisar ruta/nombre.');
       };
 
       document.body.appendChild(script);
-    });
+    })();
   </script>
 
 </body>

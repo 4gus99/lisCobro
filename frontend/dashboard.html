@@ -3,121 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Sedería – Panel</title>
+  <title>Sedería – Dashboard</title>
   <link rel="stylesheet" href="./pos.css">
 </head>
 <body>
 
   <div id="app"></div>
 
-  <!-- Layout + helpers (sin barra superior) -->
+  <!-- Layout -->
   <script src="js/layout.js"></script>
-  <script src="js/nav.js"></script>
 
+  <!-- Boot de página (SIN DOMContentLoaded) -->
   <script>
-    document.addEventListener('DOMContentLoaded', async () => {
+    (function bootDashboard() {
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+          const s = document.createElement('script');
+          if (id) s.id = id;
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+          document.body.appendChild(s);
+        });
+      }
+
+      // Render layout Base44-like
       renderLayout({
         containerId: 'app',
         active: 'dashboard',
         title: 'Panel de Control',
-        subtitle: 'Gestión de cobros – Sedería'
+        subtitle: 'Resumen general del sistema'
       });
 
       const page = document.getElementById('pageContent');
-      if (!page) return;
+      if (!page) {
+        console.error('No existe #pageContent. Revisá layout.js');
+        return;
+      }
 
       page.innerHTML = `
-        <div class="container" style="max-width:1100px;">
+        <div class="container">
 
-          <div class="dashTopActions">
-            <button class="cta" id="btnNuevaVenta" type="button">➕ Nueva Venta</button>
-            <button class="btn" id="btnIrCaja" type="button">💰 Caja</button>
-            <button class="btn" id="btnIrHistorial" type="button">📚 Historial</button>
-          </div>
-
-          <div class="dashGrid">
-            <div class="card">
-              <h2>Estado</h2>
-              <div class="small" id="estadoCaja">Cargando estado...</div>
-              <div style="margin-top:10px;" class="small" id="estadoDetalle"></div>
+          <!-- HEADER -->
+          <div class="header">
+            <div class="hgroup">
+              <h1>Panel de Control</h1>
+              <p>Accesos rápidos y estado de la caja</p>
             </div>
 
+            <div class="row" style="gap:12px; align-items:end;">
+              <button class="btn" id="btnRefrescar" type="button">Refrescar</button>
+            </div>
+          </div>
+
+          <!-- MÉTRICAS -->
+          <div class="dashStats">
+            <div class="statCard card">
+              <div class="statLabel">Estado de caja</div>
+              <div class="statValue" id="statCaja">—</div>
+              <div class="statSub" id="statCajaSub">—</div>
+            </div>
+
+            <div class="statCard card">
+              <div class="statLabel">Ventas hoy</div>
+              <div class="statValue" id="statVentasHoy">—</div>
+              <div class="statSub" id="statVentasHoySub">—</div>
+            </div>
+
+            <div class="statCard card">
+              <div class="statLabel">Total vendido hoy</div>
+              <div class="statValue" id="statTotalHoy">—</div>
+              <div class="statSub" id="statTotalHoySub">—</div>
+            </div>
+          </div>
+
+          <!-- GRID -->
+          <div class="dashGrid" style="margin-top:14px;">
+
+            <!-- ACCIONES -->
             <div class="card">
-              <h2>Accesos rápidos</h2>
+              <h2>Acciones rápidas</h2>
+
               <div class="dashQuick">
-                <button class="dashLink" id="qNuevaVenta" type="button">
-                  <span class="ico">➕</span><span>Nueva Venta</span><span class="go">→</span>
+                <button class="dashLink" id="goNuevaVenta" type="button">
+                  <span><span class="ico">➕</span> Nueva Venta</span>
+                  <span class="go">→</span>
                 </button>
-                <button class="dashLink" id="qAbrirCaja" type="button">
-                  <span class="ico">🔓</span><span>Abrir Caja</span><span class="go">→</span>
+
+                <button class="dashLink" id="goCaja" type="button">
+                  <span><span class="ico">💰</span> Caja</span>
+                  <span class="go">→</span>
                 </button>
-                <button class="dashLink" id="qHistorial" type="button">
-                  <span class="ico">📚</span><span>Historial de Caja</span><span class="go">→</span>
+
+                <button class="dashLink" id="goHistorial" type="button">
+                  <span><span class="ico">📚</span> Historial de Caja</span>
+                  <span class="go">→</span>
                 </button>
               </div>
+
+              <div class="notice info" id="dashMsg" style="margin-top:12px; display:none;"></div>
+            </div>
+
+            <!-- ÚLTIMAS VENTAS -->
+            <div class="card">
+
+              <div>
+                <h2 style="margin:0;">Últimas ventas</h2>
+                <div class="small" style="margin-top:6px;">
+                  Filtrá por medio de pago y editá el medio si hubo un error.
+                </div>
+              </div>
+
+              <!-- FILTRO POR MEDIO (DENTRO DEL MODAL/CARD) -->
+              <div class="row" style="gap:12px; align-items:end; margin-top:12px;">
+                <div style="width:240px;">
+                  <label class="small" for="filtroMedioPago">Filtrar por medio</label>
+                  <select class="input" id="filtroMedioPago">
+                    <option value="TODOS">Todos</option>
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="DEBITO">Débito</option>
+                    <option value="CREDITO">Crédito</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="QR">QR</option>
+                    <option value="MIXTO">Mixto</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="ultimasVentasEmpty" class="emptybox" style="margin-top:12px;">
+                Sin datos todavía
+              </div>
+
+              <table class="table" id="ultimasVentasTabla" style="display:none; margin-top:12px;">
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>Cliente</th>
+                    <th style="text-align:right;">Total</th>
+                    <th style="text-align:right;">Método</th>
+                    <th style="text-align:right;">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="ultimasVentasTbody"></tbody>
+              </table>
+
             </div>
           </div>
-
         </div>
       `;
 
-      const btnNuevaVenta = document.getElementById('btnNuevaVenta');
-      const btnIrCaja = document.getElementById('btnIrCaja');
-      const btnIrHistorial = document.getElementById('btnIrHistorial');
-      const qNuevaVenta = document.getElementById('qNuevaVenta');
-      const qAbrirCaja = document.getElementById('qAbrirCaja');
-      const qHistorial = document.getElementById('qHistorial');
-
-      // Navegación simple
-      btnIrHistorial.addEventListener('click', () => window.location.href = './historial-caja.html');
-      qHistorial.addEventListener('click', () => window.location.href = './historial-caja.html');
-
-      // Caja: si hay turno => caja.html, si no => abrir-caja.html
-      btnIrCaja.addEventListener('click', async () => {
-        const turno = (typeof getTurnoActivo === 'function') ? await getTurnoActivo() : null;
-        window.location.href = turno ? './caja.html' : './abrir-caja.html';
-      });
-
-      qAbrirCaja.addEventListener('click', () => window.location.href = './abrir-caja.html');
-
-      // Nueva venta: no vender sin turno abierto
-      async function irNuevaVenta() {
-        const abierto = (typeof hayTurnoAbierto === 'function') ? await hayTurnoAbierto() : true;
-        window.location.href = abierto ? './nueva-venta.html' : './abrir-caja.html';
-      }
-      btnNuevaVenta.addEventListener('click', irNuevaVenta);
-      qNuevaVenta.addEventListener('click', irNuevaVenta);
-
-      // Estado de caja en dashboard
-      const estadoCaja = document.getElementById('estadoCaja');
-      const estadoDetalle = document.getElementById('estadoDetalle');
-
-      try {
-        const turno = (typeof getTurnoActivo === 'function') ? await getTurnoActivo() : null;
-
-        if (!turno) {
-          estadoCaja.textContent = 'No hay turno abierto.';
-          estadoDetalle.innerHTML = 'Acción recomendada: <strong>Abrir Caja</strong>.';
-          return;
+      // Cargar JS del dashboard
+      (async function () {
+        try {
+          await loadScriptOnce('./js/dashboard.js', 'dashboardjs');
+          if (typeof window.initDashboard === 'function') {
+            await window.initDashboard();
+          } else {
+            console.error('initDashboard no existe en js/dashboard.js');
+          }
+        } catch (e) {
+          console.error('[boot] Error cargando dashboard:', e.message);
         }
+      })();
 
-        // turno puede venir como objeto o string (según tu backend)
-        if (typeof turno === 'object' && turno !== null) {
-          estadoCaja.textContent = `Turno ${turno.tipo_turno || ''} ABIERTO`;
-          estadoDetalle.innerHTML = `
-            <div class="line"><span>ID</span><span>${turno.id ?? '-'}</span></div>
-            <div class="line"><span>Apertura</span><span>${turno.fecha_apertura ?? '-'}</span></div>
-            <div class="line"><span>Inicial</span><span>${Number(turno.monto_inicial || 0).toLocaleString('es-AR')}</span></div>
-          `;
-        } else {
-          estadoCaja.textContent = 'Turno ABIERTO';
-          estadoDetalle.textContent = String(turno);
-        }
-      } catch (e) {
-        estadoCaja.textContent = 'No se pudo obtener el estado.';
-        estadoDetalle.textContent = 'Revisá que el backend esté corriendo.';
-      }
-    });
+    })();
   </script>
 
 </body>

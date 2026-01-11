@@ -14,9 +14,12 @@
   <!-- 1) Layout -->
   <script src="js/layout.js"></script>
 
-  <!-- 2) Render + Inyección + carga del JS de la página -->
+  <!-- 2) JS de la página (se carga antes; NO debe auto-ejecutarse) -->
+  <script src="./abrir-caja.js"></script>
+
+  <!-- 3) Boot: Render + Inyección (SIN DOMContentLoaded) -->
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    (function bootAbrirCaja() {
       renderLayout({
         containerId: 'app',
         active: 'caja',
@@ -73,21 +76,13 @@
         </div>
       `;
 
-      // 3) Cargar abrir-caja.js DESPUÉS de inyectar HTML
-      const script = document.createElement('script');
-      script.src = './abrir-caja.js'; // según tu estructura, está en /frontend
-
-      script.onload = () => {
-        if (window.initAbrirCaja) window.initAbrirCaja();
-        else console.error('initAbrirCaja no existe en abrir-caja.js');
-      };
-
-      script.onerror = () => {
-        console.error('No se pudo cargar ./abrir-caja.js (revisar ruta y nombre).');
-      };
-
-      document.body.appendChild(script);
-    });
+      // 4) Inicializar JS de la página (ahora sí existe)
+      if (typeof window.initAbrirCaja === 'function') {
+        window.initAbrirCaja();
+      } else {
+        console.error('initAbrirCaja no existe. Revisá frontend/abrir-caja.js');
+      }
+    })();
   </script>
 
 </body>

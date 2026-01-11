@@ -10,10 +10,12 @@
 
   <div id="app"></div>
 
+  <!-- 1) Layout -->
   <script src="js/layout.js"></script>
 
+  <!-- 2) Boot (SIN DOMContentLoaded) -->
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    (function bootHistorialCaja() {
       // 1) Layout
       renderLayout({
         containerId: 'app',
@@ -72,22 +74,25 @@
 
       // 3) Cargar JS DESPUÉS del HTML real
       const script = document.createElement('script');
-      script.src = 'js/historial-caja.js';
+
+      // IMPORTANTE:
+      // Este HTML está en /frontend, y el JS está en /frontend/js/historial-caja.js
+      script.src = './js/historial-caja.js';
 
       script.onload = () => {
         if (typeof window.initHistorialCaja === 'function') {
           window.initHistorialCaja();
         } else {
-          console.error('initHistorialCaja no existe en js/historial-caja.js');
+          console.error('initHistorialCaja no existe en ./js/historial-caja.js');
         }
       };
 
       script.onerror = () => {
-        console.error('No se pudo cargar js/historial-caja.js');
+        console.error('No se pudo cargar ./js/historial-caja.js (revisar ruta y nombre).');
       };
 
       document.body.appendChild(script);
-    });
+    })();
   </script>
 
 </body>

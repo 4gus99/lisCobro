@@ -1,0 +1,105 @@
+<!-- ===============================
+     SELECTOR DE TELAS (UI)
+=============================== -->
+<div class="card" id="selectorTelas" style="margin-top:14px;">
+  <div class="row" style="justify-content:space-between; align-items:flex-end; gap:10px;">
+    <div>
+      <h2 style="margin:0;">Telas</h2>
+      <div class="small" style="opacity:.9;">Elegí una familia y cargá metros rápidamente.</div>
+    </div>
+  </div>
+
+  <!-- Grid de familias -->
+  <div class="telasGrid" style="margin-top:12px;">
+    <button class="telaCard" data-familia="Friselina" type="button" aria-label="Familia Friselina">
+      <div class="telaNombre">Friselina</div>
+      <div class="telaSub">Fina · Gruesa · Mega</div>
+    </button>
+
+    <button class="telaCard" data-familia="Tusor" type="button" aria-label="Familia Tusor">
+      <div class="telaNombre">Tusor</div>
+      <div class="telaSub">Liso · Rayas · Gasa</div>
+    </button>
+
+    <button class="telaCard" data-familia="Cristal" type="button" aria-label="Familia Cristal">
+      <div class="telaNombre">Cristal</div>
+      <div class="telaSub">Fino · Grueso · Estampado</div>
+    </button>
+
+    <button class="telaCard" data-familia="Polar" type="button" aria-label="Familia Polar">
+      <div class="telaNombre">Polar</div>
+      <div class="telaSub">Liso · Estampado · Pesado</div>
+    </button>
+
+    <button class="telaCard" data-familia="Gabardina" type="button" aria-label="Familia Gabardina">
+      <div class="telaNombre">Gabardina</div>
+      <div class="telaSub">Liviana · Pesada · Elastizada</div>
+    </button>
+
+    <button class="telaCard" data-familia="Tul" type="button" aria-label="Familia Tul">
+      <div class="telaNombre">Tul</div>
+      <div class="telaSub">Liso · Bordado · Brillo</div>
+    </button>
+  </div>
+</div>
+
+<!-- ===============================
+     MODAL VARIANTES + METROS
+=============================== -->
+<dialog id="dlgTelaVariantes">
+  <div class="card modal-card" style="max-width:720px;">
+    <div class="modal-header">
+      <div style="min-width:0;">
+        <h2 id="tituloTela" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Tela</h2>
+        <div class="small" id="subtituloTela" style="opacity:.85;">Seleccioná la variante y los metros.</div>
+      </div>
+      <button class="btn" id="btnCerrarTela" type="button" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <section class="bloque">
+        <h3 style="margin:0 0 8px 0;">Variante</h3>
+        <div class="variantesList" id="listaVariantes"></div>
+        <div class="small" id="hintVariante" style="margin-top:8px; opacity:.85;">
+          Tip: elegí una variante para habilitar el agregado.
+        </div>
+      </section>
+
+      <section class="bloque" style="margin-top:14px;">
+        <h3 style="margin:0 0 8px 0;">Cantidad (metros)</h3>
+
+        <div class="metrosControl">
+          <button class="btn btn-step" id="btnMenos" type="button" aria-label="Restar 0.1 m">−</button>
+
+          <input
+            class="input"
+            type="number"
+            id="inputMetros"
+            min="0.3"
+            step="0.1"
+            value="0.3"
+            inputmode="decimal"
+          />
+
+          <button class="btn btn-step" id="btnMas" type="button" aria-label="Sumar 0.1 m">+</button>
+        </div>
+
+        <div class="presets" id="presetsMetros" style="margin-top:10px;">
+          <button class="btn btn-preset" data-metros="0.3" type="button">0.3 m</button>
+          <button class="btn btn-preset" data-metros="0.5" type="button">0.5 m</button>
+          <button class="btn btn-preset" data-metros="1" type="button">1 m</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-footer" style="justify-content:space-between; gap:10px;">
+      <div class="small" id="previewTela" style="opacity:.9;">
+        Seleccioná una variante.
+      </div>
+
+      <button class="btn btn-primary" id="btnAgregarTela" type="button">
+        Agregar al POS
+      </button>
+    </div>
+  </div>
+</dialog>

@@ -1,123 +1,184 @@
 // frontend/abrir-caja.js
+// Regla CLAVE: este archivo NO usa DOMContentLoaded.
+// Se inicializa llamando window.initAbrirCaja() DESPUÉS de inyectar el HTML.
 
-window.initAbrirCaja = function initAbrirCaja() {
-  // Endpoints (recomendado: relativos, como el resto de tu app)
-  const API_TURNO_ABIERTO = '/api/caja/turno-abierto';
-  const API_ABRIR_CAJA = '/api/caja/abrir';
+(function () {
+  let __initedAbrirCaja = false;
 
-  const $ = (id) => document.getElementById(id);
+  window.initAbrirCaja = function initAbrirCaja() {
+    if (__initedAbrirCaja) return;
+    __initedAbrirCaja = true;
 
-  const estadoTurno = $('estadoTurno');
-  const turnoPills = $('turnoPills');
-  const montoInicial = $('montoInicial');
-  const btnAbrirCaja = $('btnAbrirCaja');
-  const msg = $('msg');
+    // Endpoints (relativos)
+    const API_TURNO_ABIERTO = '/api/caja/turno-abierto';
+    const API_ABRIR_CAJA = '/api/caja/abrir';
 
-  const turnoActualBox = $('turnoActualBox');
-  const btnIrResumen = $('btnIrResumen');
+    const $ = (id) => document.getElementById(id);
 
-  const btnVolver = $('btnVolver');
+    const estadoTurno = $('estadoTurno');
+    const turnoPills = $('turnoPills');
+    const montoInicial = $('montoInicial');
+    const btnAbrirCaja = $('btnAbrirCaja');
+    const msg = $('msg');
 
-  let tipoTurno = 'TARDE';
+    const turnoActualBox = $('turnoActualBox');
+    const btnIrResumen = $('btnIrResumen');
 
-  function setMsg(t = '', type = '') {
-    if (!msg) return;
-    msg.className = `notice ${type}`.trim();
-    msg.textContent = t;
-  }
+    const btnVolver = $('btnVolver');
 
-  async function cargarTurnoAbierto() {
-    if (estadoTurno) estadoTurno.textContent = 'Cargando...';
-    if (btnIrResumen) btnIrResumen.style.display = 'none';
+    let tipoTurno = 'TARDE';
 
-    const r = await fetch(API_TURNO_ABIERTO);
-    const data = await r.json().catch(() => null);
-
-    if (!data) {
-      if (estadoTurno) estadoTurno.textContent = 'No hay turno abierto.';
-      if (turnoActualBox) turnoActualBox.textContent = 'Podés abrir un turno nuevo.';
-      return;
+    function setMsg(t = '', type = '') {
+      if (!msg) return;
+      msg.className = `notice ${type}`.trim();
+      msg.textContent = t || '';
+      msg.style.display = t ? 'block' : 'none';
     }
 
-    if (estadoTurno) estadoTurno.textContent = `Turno ${data.tipo_turno} ABIERTO`;
-
-    if (turnoActualBox) {
-      turnoActualBox.innerHTML = `
-        <div class="line"><span>ID</span><span>${data.id}</span></div>
-        <div class="line"><span>Turno</span><span>${data.tipo_turno}</span></div>
-        <div class="line"><span>Apertura</span><span>${data.fecha_apertura}</span></div>
-        <div class="line"><span>Inicial</span><span>${Number(data.monto_inicial || 0).toLocaleString('es-AR')}</span></div>
-      `;
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    if (btnIrResumen) btnIrResumen.style.display = 'inline-block';
-  }
+    function fmtFecha(s) {
+      if (!s) return '-';
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? String(s) : d.toLocaleString('es-AR');
+    }
 
-  // --- Binds
-  if (turnoPills) {
-    turnoPills.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-tipo]');
-      if (!b) return;
+    /**
+     * Normaliza respuesta del backend.
+     * Soporta:
+     *  - objeto turno: {id, tipo_turno, fecha_apertura, monto_inicial, ...}
+     *  - wrapper: {abierto: true/false, turno: {...}}
+     *  - boolean: true/false
+     */
+    function normalizeTurno(data) {
+      if (!data) return null;
 
-      [...turnoPills.querySelectorAll('button')].forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      tipoTurno = b.dataset.tipo;
-    });
-  }
+      // boolean
+      if (typeof data === 'boolean') return data ? { tipo_turno: '(activo)' } : null;
 
-  if (btnAbrirCaja) {
-    btnAbrirCaja.addEventListener('click', async () => {
-      setMsg('', '');
-
-      const monto = Number(montoInicial?.value || 0);
-      if (monto < 0) {
-        setMsg('El monto inicial no puede ser negativo.', 'error');
-        return;
+      // wrapper {abierto, turno}
+      if (typeof data === 'object' && 'abierto' in data) {
+        if (data.abierto === true) {
+          if (data.turno && typeof data.turno === 'object') return data.turno;
+          // si no vino turno, devolvemos algo mínimo
+          return { tipo_turno: '(activo)' };
+        }
+        return null;
       }
 
-      btnAbrirCaja.disabled = true;
+      // objeto turno “directo”
+      if (typeof data === 'object' && (data.id || data.tipo_turno || data.fecha_apertura)) {
+        return data;
+      }
+
+      return null;
+    }
+
+    async function cargarTurnoAbierto() {
+      if (estadoTurno) estadoTurno.textContent = 'Cargando...';
+      if (btnIrResumen) btnIrResumen.style.display = 'none';
+      if (turnoActualBox) turnoActualBox.textContent = 'Cargando...';
 
       try {
-        const r = await fetch(API_ABRIR_CAJA, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tipo_turno: tipoTurno, monto_inicial: monto })
-        });
+        const r = await fetch(API_TURNO_ABIERTO, { method: 'GET' });
+        const data = await r.json().catch(() => null);
 
-        const data = await r.json().catch(() => ({}));
+        const turno = normalizeTurno(data);
 
-        if (!r.ok) {
-          setMsg(data.error || 'No se pudo abrir la caja.', 'error');
+        if (!turno) {
+          if (estadoTurno) estadoTurno.textContent = 'No hay turno abierto.';
+          if (turnoActualBox) turnoActualBox.textContent = 'Podés abrir un turno nuevo.';
           return;
         }
 
-        setMsg('Caja abierta correctamente.', 'ok');
-        if (montoInicial) montoInicial.value = '';
-        await cargarTurnoAbierto();
+        const tipo = turno.tipo_turno || '(turno)';
+        if (estadoTurno) estadoTurno.textContent = `Turno ${tipo} ABIERTO`;
 
+        if (turnoActualBox) {
+          turnoActualBox.innerHTML = `
+            <div class="line"><span>ID</span><span>${turno.id ?? '-'}</span></div>
+            <div class="line"><span>Turno</span><span>${tipo}</span></div>
+            <div class="line"><span>Apertura</span><span>${fmtFecha(turno.fecha_apertura)}</span></div>
+            <div class="line"><span>Inicial</span><span>$${fmtMoney(turno.monto_inicial)}</span></div>
+          `;
+        }
+
+        if (btnIrResumen) btnIrResumen.style.display = 'inline-block';
       } catch (e) {
-        setMsg('Error de conexión con el backend.', 'error');
-      } finally {
-        btnAbrirCaja.disabled = false;
+        if (estadoTurno) estadoTurno.textContent = 'Error cargando estado.';
+        if (turnoActualBox) turnoActualBox.textContent = 'Error de conexión.';
       }
-    });
-  }
+    }
 
-  if (btnIrResumen) {
-    btnIrResumen.addEventListener('click', () => {
-      window.location.href = './caja.html';
-    });
-  }
+    // --- Binds
+    if (turnoPills) {
+      turnoPills.addEventListener('click', (e) => {
+        const b = e.target?.closest?.('button[data-tipo]');
+        if (!b) return;
 
-  if (btnVolver) {
-    btnVolver.addEventListener('click', () => {
-      window.location.href = './dashboard.html'; // tu nuevo inicio
-    });
-  }
+        [...turnoPills.querySelectorAll('button')].forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        tipoTurno = b.dataset.tipo || 'TARDE';
+      });
+    }
 
-  // Arranque
-  cargarTurnoAbierto().catch(() => {
-    if (estadoTurno) estadoTurno.textContent = 'Error cargando estado.';
-  });
-};
+    if (btnAbrirCaja) {
+      btnAbrirCaja.addEventListener('click', async () => {
+        setMsg('', '');
 
+        const monto = Number(montoInicial?.value || 0);
+        if (!isFinite(monto)) {
+          setMsg('El monto inicial es inválido.', 'error');
+          return;
+        }
+        if (monto < 0) {
+          setMsg('El monto inicial no puede ser negativo.', 'error');
+          return;
+        }
+
+        btnAbrirCaja.disabled = true;
+
+        try {
+          const r = await fetch(API_ABRIR_CAJA, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tipo_turno: tipoTurno, monto_inicial: monto })
+          });
+
+          const data = await r.json().catch(() => ({}));
+
+          if (!r.ok) {
+            setMsg(data.error || 'No se pudo abrir la caja.', 'error');
+            return;
+          }
+
+          setMsg('Caja abierta correctamente.', 'ok');
+          if (montoInicial) montoInicial.value = '';
+
+          await cargarTurnoAbierto();
+        } catch (e) {
+          setMsg('Error de conexión con el backend.', 'error');
+        } finally {
+          btnAbrirCaja.disabled = false;
+        }
+      });
+    }
+
+    if (btnIrResumen) {
+      btnIrResumen.addEventListener('click', () => {
+        window.location.href = './caja.html';
+      });
+    }
+
+    if (btnVolver) {
+      btnVolver.addEventListener('click', () => {
+        window.location.href = './dashboard.html';
+      });
+    }
+
+    // Arranque
+    cargarTurnoAbierto();
+  };
+})();

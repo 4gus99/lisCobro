@@ -6,11 +6,13 @@
   --text: rgba(255,255,255,0.92);
   --muted: rgba(255,255,255,0.60);
   --muted2: rgba(255,255,255,0.45);
-  --accent: #e11d48; /* similar al botón rojo */
+  --accent: #e11d48;
   --ok: #22c55e;
+  --err: #f87171;
 }
 
 *{ box-sizing:border-box; }
+
 body{
   margin:0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
@@ -20,8 +22,12 @@ body{
   color: var(--text);
 }
 
+/* =========================
+   Base components
+========================= */
+
 .container{
-  max-width: 980px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 18px 14px 80px;
 }
@@ -39,30 +45,22 @@ body{
   font-size: 22px;
   font-weight: 750;
 }
+
 .hgroup p{
   margin:4px 0 0;
   color: var(--muted);
   font-size: 13px;
 }
 
-.btn{
-  border: 1px solid var(--border);
-  background: rgba(255,255,255,0.05);
-  color: var(--text);
-  padding: 10px 12px;
-  border-radius: 12px;
-  cursor:pointer;
-  user-select:none;
+.small{
+  font-size: 12px;
+  color: var(--muted);
 }
-.btn:hover{ background: rgba(255,255,255,0.07); }
 
-.grid{
-  display:grid;
-  grid-template-columns: 2fr 1fr;
-  gap:14px;
-}
-@media (max-width: 900px){
-  .grid{ grid-template-columns: 1fr; }
+.row{
+  display:flex;
+  gap:10px;
+  align-items:center;
 }
 
 .card{
@@ -81,10 +79,31 @@ body{
   letter-spacing: .2px;
 }
 
-.row{
-  display:flex;
-  gap:10px;
-  align-items:center;
+.btn{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor:pointer;
+  user-select:none;
+}
+.btn:hover{ background: rgba(255,255,255,0.07); }
+.btn:disabled{ opacity: 0.55; cursor:not-allowed; }
+
+.cta{
+  width:100%;
+  border:none;
+  background: linear-gradient(180deg, rgba(225,29,72,0.95), rgba(190,18,60,0.95));
+  color: white;
+  padding: 14px 14px;
+  border-radius: 16px;
+  font-weight: 800;
+  cursor:pointer;
+}
+.cta:disabled{
+  opacity: 0.55;
+  cursor:not-allowed;
 }
 
 .input, select, textarea{
@@ -98,16 +117,12 @@ body{
 }
 textarea{ min-height: 90px; resize: vertical; }
 
-.small{
-  font-size: 12px;
-  color: var(--muted);
-}
-
 .pillbar{
   display:flex;
   flex-wrap:wrap;
   gap:8px;
 }
+
 .pill{
   border: 1px solid var(--border);
   background: rgba(255,255,255,0.05);
@@ -119,6 +134,7 @@ textarea{ min-height: 90px; resize: vertical; }
   gap:8px;
   align-items:center;
 }
+.pill:hover{ background: rgba(255,255,255,0.07); }
 .pill.active{
   border-color: rgba(225,29,72,0.55);
   background: rgba(225,29,72,0.14);
@@ -136,6 +152,7 @@ textarea{ min-height: 90px; resize: vertical; }
   text-align:center;
 }
 
+/* Tables */
 .table{
   width:100%;
   border-collapse: collapse;
@@ -146,8 +163,12 @@ textarea{ min-height: 90px; resize: vertical; }
   text-align:left;
   font-size: 13px;
 }
-.table th{ color: rgba(255,255,255,0.70); font-weight:700; }
+.table th{
+  color: rgba(255,255,255,0.70);
+  font-weight:700;
+}
 
+/* Summary block used in nueva-venta */
 .rightSummary .line{
   display:flex;
   justify-content:space-between;
@@ -157,6 +178,7 @@ textarea{ min-height: 90px; resize: vertical; }
   color: rgba(255,255,255,0.78);
   font-size: 13px;
 }
+
 .rightSummary .total{
   display:flex;
   justify-content:space-between;
@@ -172,79 +194,76 @@ textarea{ min-height: 90px; resize: vertical; }
   font-weight: 850;
 }
 
-.cta{
-  width:100%;
-  border:none;
-  background: linear-gradient(180deg, rgba(225,29,72,0.95), rgba(190,18,60,0.95));
-  color: white;
-  padding: 14px 14px;
-  border-radius: 16px;
-  font-weight: 800;
-  cursor:pointer;
-}
-.cta:disabled{
-  opacity: 0.55;
-  cursor:not-allowed;
-}
+/* Messages */
 .notice{
   margin-top:10px;
   font-size: 12px;
   color: rgba(255,255,255,0.72);
+  display: none; /* por defecto oculto; JS lo muestra si hay texto */
 }
-.notice.error{ color: rgba(248,113,113,0.95); }
-.notice.ok{ color: rgba(34,197,94,0.95); }
+.notice.ok{ color: rgba(34,197,94,0.95); display:block; }
+.notice.error{ color: rgba(248,113,113,0.95); display:block; }
+.notice.info{ display:block; }
 
-/* ===== MODALES ===== */
-dialog {
-  border: none;
-  padding: 0;
+/* Grids (pages) */
+.grid{
+  display:grid;
+  grid-template-columns: 2fr 1fr;
+  gap:14px;
+}
+@media (max-width: 900px){
+  .grid{ grid-template-columns: 1fr; }
+}
+
+/* =========================
+   Dialog / Modals
+========================= */
+dialog{
+  border:none;
+  padding:0;
   background: transparent;
 }
 
-dialog::backdrop {
+dialog::backdrop{
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
 }
 
-.modal-card {
+.modal-card{
   max-width: 820px;
   width: 95%;
   margin: 60px auto;
   animation: modalIn 0.18s ease-out;
 }
 
-@keyframes modalIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+@keyframes modalIn{
+  from{ opacity: 0; transform: translateY(10px) scale(0.98); }
+  to{ opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.modal-header {
-  display: flex;
+.modal-header{
+  display:flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
 }
 
-.modal-body {
+.modal-body{
   max-height: 65vh;
   overflow-y: auto;
   padding-right: 6px;
 }
 
-.modal-footer {
-  display: flex;
+.modal-footer{
+  display:flex;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 12px;
 }
 
-/* Listado de clientes (tipo Base44, adaptado a tu estilo) */
+/* =========================
+   Cliente list (panel)
+========================= */
 .clienteResultados{
   border: 1px solid rgba(255,255,255,0.12);
   background: rgba(255,255,255,0.04);
@@ -259,336 +278,25 @@ dialog::backdrop {
   cursor: pointer;
   border-bottom: 1px solid rgba(255,255,255,0.08);
 }
-
-.clienteItem:last-child{
-  border-bottom: none;
-}
-
-.clienteItem:hover{
-  background: rgba(255,255,255,0.07);
-}
-
-.clienteItem .nombre{
-  font-weight: 800;
-}
-
-.clienteItem .sub{
-  opacity: 0.85;
-  font-size: 0.92em;
-  margin-top: 2px;
-}
-
-.clienteResultados{
-  border: 1px solid rgba(255,255,255,0.12);
-  background: rgba(255,255,255,0.04);
-  border-radius: 12px;
-  overflow: hidden;
-  max-height: 260px;
-  overflow-y: auto;
-}
-
-.clienteItem{
-  padding: 10px 12px;
-  cursor: pointer;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-}
-
 .clienteItem:last-child{ border-bottom: none; }
-
 .clienteItem:hover{ background: rgba(255,255,255,0.07); }
-
 .clienteItem .nombre{ font-weight: 800; }
-
 .clienteItem .sub{
   opacity: 0.85;
   font-size: 0.92em;
   margin-top: 2px;
-}
-
-/* ===============================
-   LAYOUT  (SIDEBAR)
-================================ */
-
-.app-layout{
-  display: flex;
-  min-height: 100vh;
-}
-
-.sidebar{
-  width: 240px;
-  background: rgba(0,0,0,0.35);
-  border-right: 1px solid rgba(255,255,255,0.08);
-  padding: 18px 14px;
-  display: flex;
-  flex-direction: column;
-}
-
-.sidebar-title{
-  font-size: 14px;
-  letter-spacing: 1px;
-  color: var(--muted);
-  margin-bottom: 24px;
-}
-
-.sidebar-title strong{
-  font-size: 18px;
-  color: white;
-}
-
-.sidebar-nav{
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.nav-item{
-  border: none;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  padding: 10px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.nav-item:hover{
-  background: rgba(255,255,255,0.08);
-}
-
-.nav-item.active{
-  background: rgba(225,29,72,0.18);
-  border: 1px solid rgba(225,29,72,0.45);
-}
-
-.main-content{
-  flex: 1;
-  padding: 18px;
-}
-
-@media (max-width: 900px){
-  .sidebar{
-    display: none;
-  }
 }
 
 /* =========================
    Base44-like App Shell
 ========================= */
-.appShell{
-  display:flex;
-  min-height:100vh;
-}
-
-.sidebar{
-  width:260px;
-  background: rgba(255,255,255,0.03);
-  border-right: 1px solid var(--border);
-  padding: 14px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-}
-
-.sidebarBrand{
-  font-weight: 900;
-  letter-spacing: .3px;
-  padding: 10px 10px 14px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  margin-bottom: 12px;
-}
-
-.sidebarNav{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-}
-
-.sideLink{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding: 10px 10px;
-  border-radius: 12px;
-  color: var(--text);
-  text-decoration:none;
-  border: 1px solid transparent;
-  background: transparent;
-}
-
-.sideLink:hover{
-  background: rgba(255,255,255,0.06);
-  border-color: rgba(255,255,255,0.08);
-}
-
-.sideLink.active{
-  background: rgba(225,29,72,0.14);
-  border-color: rgba(225,29,72,0.35);
-}
-
-.sideLink .dot{
-  width:8px;
-  height:8px;
-  border-radius:999px;
-  background: rgba(255,255,255,0.35);
-}
-
-.sideLink.active .dot{
-  background: rgba(225,29,72,0.95);
-}
-
-.sidebarFooter{
-  margin-top: 18px;
-  padding: 10px;
-  opacity: .7;
-  border-top: 1px solid rgba(255,255,255,0.08);
-}
-
-.main{
-  flex:1;
-  min-width: 0;
-}
-
-.topbar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  background: rgba(0,0,0,0.10);
-  position: sticky;
-  top: 0;
-  backdrop-filter: blur(6px);
-  z-index: 10;
-}
-
-.topbarTitle{
-  font-weight: 850;
-}
-
-.mainContent{
-  padding: 18px 14px 80px;
-}
-
-/* En layout , la container no debe limitar tanto */
-.mainContent .container{
-  max-width: 1100px;
-  margin: 0;
-}
-@media (max-width: 900px){
-  .sidebar{ display:none; }
-}
-
-/* ===============================
-   Layout (Sidebar)
-   =============================== */
 
 .appShell{
-  display:grid;
-  grid-template-columns: 260px 1fr;
+  display:flex;
   min-height: 100vh;
 }
 
-.sidebar{
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  padding: 16px;
-  border-right: 1px solid var(--border);
-  background: rgba(0,0,0,0.18);
-  backdrop-filter: blur(6px);
-}
-
-.sidebarBrand{
-  padding: 12px 12px 14px;
-  border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 16px;
-  background: rgba(255,255,255,0.04);
-  margin-bottom: 12px;
-}
-.brandTitle{ font-weight: 900; letter-spacing: 0.3px; }
-.brandSub{ margin-top: 2px; font-size: 12px; color: var(--muted); }
-
-.sidebarNav{
-  display:flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.sideItem{
-  display:flex;
-  gap: 10px;
-  align-items:center;
-  width: 100%;
-  text-align: left;
-  padding: 12px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.03);
-  color: var(--text);
-  cursor: pointer;
-}
-.sideItem:hover{ background: rgba(255,255,255,0.06); }
-.sideItem.active{
-  border-color: rgba(225,29,72,0.55);
-  background: rgba(225,29,72,0.14);
-}
-.sideItem .ico{ width: 22px; display:inline-flex; justify-content:center; }
-
-.sidebarFooter{
-  margin-top: 14px;
-  opacity: 0.75;
-  padding: 8px 2px 0;
-}
-
-/* Área principal */
-.mainArea{
-  padding: 18px 18px 80px;
-}
-
-.topbar{
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.topbarTitle{
-  margin: 0;
-  font-size: 22px;
-  font-weight: 850;
-}
-
-.topbarSub{
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.mainContent{
-  max-width: 1100px;
-}
-
-/* Mobile */
-@media (max-width: 900px){
-  .appShell{ grid-template-columns: 1fr; }
-  .sidebar{
-    position: relative;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-/* =========================
-   LAYOUT (Sidebar + Topbar)
-   ========================= */
-.appShell{
-  display:flex;
-  min-height:100vh;
-}
-
+/* Sidebar */
 .sidebar{
   width: 250px;
   flex: 0 0 250px;
@@ -607,7 +315,7 @@ dialog::backdrop {
   background: rgba(255,255,255,0.04);
   margin-bottom: 12px;
 }
-.brandTitle{ font-weight: 850; }
+.brandTitle{ font-weight: 850; letter-spacing: 0.3px; }
 .brandSub{ color: var(--muted); font-size: 12px; margin-top: 2px; }
 
 .sidebarNav{
@@ -643,6 +351,7 @@ dialog::backdrop {
   color: var(--muted2);
 }
 
+/* Main area */
 .mainArea{
   flex: 1;
   display:flex;
@@ -679,12 +388,14 @@ dialog::backdrop {
     flex: initial;
     height:auto;
     position: relative;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
   }
 }
 
 /* =========================
-   DASHBOARD
-   ========================= */
+   Dashboard blocks (if used)
+========================= */
 .dashTopActions{
   display:flex;
   gap:10px;
@@ -728,3 +439,513 @@ dialog::backdrop {
 .dashLink .ico{ width:22px; text-align:center; }
 .dashLink .go{ color: var(--muted); }
 
+/* =========================
+   Selector de Telas (UI)
+========================= */
+
+.telasGrid{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap:10px;
+}
+
+@media (max-width: 900px){
+  .telasGrid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.telaCard{
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 12px;
+  cursor:pointer;
+  text-align:left;
+  transition: transform .08s ease, background .12s ease, border-color .12s ease;
+  user-select:none;
+}
+.telaCard:hover{
+  background: rgba(255,255,255,0.06);
+  transform: translateY(-1px);
+}
+.telaNombre{
+  font-weight: 850;
+  letter-spacing: .2px;
+}
+.telaSub{
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Modal: lista variantes */
+.variantesList{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.varianteBtn{
+  width:100%;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 10px 12px;
+  cursor:pointer;
+  text-align:left;
+}
+.varianteBtn:hover{
+  background: rgba(255,255,255,0.06);
+}
+.varianteBtn.is-selected{
+  border-color: rgba(225,29,72,0.55);
+  background: rgba(225,29,72,0.14);
+}
+
+/* Metros control */
+.metrosControl{
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+.btn-step{
+  width:44px;
+  height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+/* Presets */
+.presets{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.btn-preset{
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+
+#presetsMetros .btn-preset.is-active{
+  border-color: rgba(225,29,72,0.55);
+  background: rgba(225,29,72,0.14);
+}
+
+/* Botón primario en modal */
+.btn-primary{
+  border: 1px solid rgba(225,29,72,0.55);
+  background: rgba(225,29,72, 0.14);
+}
+.btn-primary:hover{
+  background: rgba(225,29,72,0.18);
+}
+
+/* =========================
+   Cliente Combobox / Popover polish (Base44-like)
+   (Agregar al final del pos.css)
+========================= */
+
+/* Mejor foco/teclado para inputs y botones */
+.input:focus, select:focus, textarea:focus,
+.btn:focus, .pill:focus, .cta:focus,
+.sideItem:focus, .dashLink:focus {
+  outline: none;
+  border-color: rgba(225,29,72,0.55);
+  box-shadow: 0 0 0 3px rgba(225,29,72,0.18);
+}
+
+/* Popover de cliente: que nunca quede “tapado” y que se sienta flotante */
+#clientePopover{
+  z-index: 999; /* por si hay otros dialogs/cards */
+  box-shadow: 0 30px 90px rgba(0,0,0,0.45);
+  backdrop-filter: blur(8px);
+  animation: popIn 0.12s ease-out;
+}
+
+/* Animación leve (similar a apps modernas) */
+@keyframes popIn{
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Resultados: scroll más prolijo */
+.clienteResultados{
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.22) transparent;
+}
+.clienteResultados::-webkit-scrollbar{ width: 10px; }
+.clienteResultados::-webkit-scrollbar-thumb{
+  background: rgba(255,255,255,0.18);
+  border: 2px solid rgba(0,0,0,0.18);
+  border-radius: 999px;
+}
+.clienteResultados::-webkit-scrollbar-track{ background: transparent; }
+
+/* Items: mejor “hit area” y separación visual */
+.clienteItem{
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+.clienteItem:hover{
+  background: rgba(255,255,255,0.07);
+}
+.clienteItem:active{
+  transform: translateY(1px);
+}
+
+/* “Venta sin cliente” un poco diferenciada */
+.clienteItem[data-action="none"] .nombre{
+  color: rgba(255,255,255,0.82);
+}
+.clienteItem[data-action="none"] .sub{
+  color: rgba(255,255,255,0.55);
+}
+
+/* Botón combobox: que parezca input (más Base44) */
+#clienteComboBtn{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height: 44px;
+}
+
+/* Texto del combobox: evita saltos raros */
+#clienteComboTxt{
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Si querés un “chevron” sin meter SVG/íconos */
+#clienteComboBtn::after{
+  content: "▾";
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+/* Hint más consistente */
+#clienteHint{
+  line-height: 1.35;
+}
+
+/* Mobile: popover no debe quedar fuera de pantalla */
+@media (max-width: 900px){
+  #clientePopover{
+    left: 0 !important;
+    right: 0 !important;
+  }
+}
+
+/* =========================
+   Cliente Popover – Más contraste
+========================= */
+
+/* Contenedor del popover */
+#clientePopover{
+  background: linear-gradient(
+    180deg,
+    rgba(15,23,42,0.96),
+    rgba(2,6,23,0.96)
+  );
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow:
+    0 30px 80px rgba(0,0,0,0.55),
+    inset 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+/* Input buscar cliente */
+#clienteBuscar{
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(225,29,72,0.45);
+  box-shadow:
+    0 0 0 1px rgba(225,29,72,0.25),
+    inset 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+#clienteBuscar:focus{
+  border-color: rgba(225,29,72,0.85);
+  box-shadow:
+    0 0 0 2px rgba(225,29,72,0.35),
+    0 12px 30px rgba(225,29,72,0.25);
+}
+
+/* Lista de resultados */
+.clienteResultados{
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+
+/* Item cliente */
+.clienteItem{
+  background: rgba(255,255,255,0.02);
+  transition: background .12s ease, box-shadow .12s ease;
+}
+
+.clienteItem:hover{
+  background: rgba(255,255,255,0.08);
+}
+
+/* Cliente activo (flechas / hover fuerte) */
+.clienteItem.is-active{
+  background: rgba(225,29,72,0.22);
+  box-shadow: inset 3px 0 0 rgba(225,29,72,0.85);
+}
+
+/* Nombre cliente */
+.clienteItem .nombre{
+  font-size: 14px;
+  font-weight: 850;
+}
+
+/* Metadata */
+.clienteItem .sub{
+  font-size: 12px;
+  color: rgba(255,255,255,0.78);
+}
+
+/* =========================
+   Cliente – Más contraste y legibilidad
+========================= */
+
+/* Contenedor del popover/lista */
+#clientePopover{
+  background: linear-gradient(
+    180deg,
+    rgba(15,23,42,0.96),
+    rgba(2,6,23,0.96)
+  );
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow:
+    0 30px 80px rgba(0,0,0,0.55),
+    inset 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+/* Input buscar cliente */
+#clienteBuscar{
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(225,29,72,0.45);
+  box-shadow:
+    0 0 0 1px rgba(225,29,72,0.25),
+    inset 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+#clienteBuscar::placeholder{
+  color: rgba(255,255,255,0.55);
+}
+
+#clienteBuscar:focus{
+  border-color: rgba(225,29,72,0.85);
+  box-shadow:
+    0 0 0 2px rgba(225,29,72,0.35),
+    0 12px 30px rgba(225,29,72,0.25);
+}
+
+/* Lista */
+.clienteResultados{
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.14);
+}
+
+/* Item cliente */
+.clienteItem{
+  background: rgba(255,255,255,0.03);
+  transition: background .12s ease, box-shadow .12s ease;
+}
+
+.clienteItem:hover{
+  background: rgba(255,255,255,0.10);
+}
+
+/* Activo (hover fuerte / teclado) */
+.clienteItem.is-active{
+  background: rgba(225,29,72,0.22);
+  box-shadow: inset 3px 0 0 rgba(225,29,72,0.85);
+}
+
+/* Texto */
+.clienteItem .nombre{
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.clienteItem .sub{
+  font-size: 12px;
+  color: rgba(255,255,255,0.78);
+}
+
+/* =========================
+   Cliente - Sugerencias anti-duplicados (Base44-like)
+========================= */
+.cliSimilares{
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(0,0,0,0.30);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.cliSimItem{
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  transition: background .12s ease, border-color .12s ease;
+}
+
+.cliSimItem:last-child{ border-bottom: none; }
+
+.cliSimItem:hover{
+  background: rgba(255,255,255,0.08);
+}
+
+.cliSimItem .nombre{
+  font-weight: 900;
+  color: rgba(255,255,255,0.96);
+}
+
+.cliSimItem .sub{
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.72);
+}
+
+.cliSimBadge{
+  display:inline-block;
+  margin-left: 8px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(225,29,72,0.45);
+  background: rgba(225,29,72,0.14);
+  color: rgba(255,255,255,0.92);
+}
+/* =========================
+   Dashboard (Base44-like)
+========================= */
+
+.dashStats{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap:14px;
+}
+@media (max-width: 900px){
+  .dashStats{ grid-template-columns: 1fr; }
+}
+
+.statCard{
+  padding: 14px;
+  border-radius: 18px;
+}
+
+.statLabel{
+  font-size: 12px;
+  color: rgba(255,255,255,0.68);
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+.statValue{
+  margin-top: 10px;
+  font-size: 26px;
+  font-weight: 900;
+  color: rgba(255,255,255,0.92);
+}
+
+.statSub{
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.60);
+  line-height: 1.25;
+}
+
+/* =========================
+   Dashboard: Stats cards
+========================= */
+.dashStats{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap:14px;
+}
+@media (max-width: 900px){
+  .dashStats{ grid-template-columns: 1fr; }
+}
+
+.statCard{
+  padding: 14px;
+}
+
+.statLabel{
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.statValue{
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: .2px;
+}
+
+.statSub{
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+/* =========================
+   Dashboard: stats + filtros + badges
+========================= */
+
+.dashStats{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap:14px;
+}
+@media (max-width: 900px){
+  .dashStats{ grid-template-columns: 1fr; }
+}
+
+.statCard{
+  padding: 14px;
+}
+.statLabel{
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.statValue{
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.statSub{
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted2);
+}
+
+.dashFilterRow{
+  margin: 8px 0 12px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 16px;
+  background: rgba(0,0,0,0.18);
+}
+
+.badgeMetodo{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  font-size: 12px;
+  color: rgba(255,255,255,0.85);
+}
