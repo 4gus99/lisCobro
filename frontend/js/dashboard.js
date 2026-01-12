@@ -1,7 +1,6 @@
 // frontend/js/dashboard.js
 // Dashboard - Últimas ventas + edición inline de pagos
 // + Filtro por medio de pago (incluye MIXTO mirando ventas_pagos)
-// Medios soportados: EFECTIVO, DEBITO, CREDITO, TRANSFERENCIA, QR
 // Requiere backend:
 //   GET    /api/ventas
 //   GET    /api/ventas/:id/pagos
@@ -53,7 +52,6 @@
     return String(m || '').trim().toUpperCase();
   }
 
-  // Medios soportados por el EDITOR inline
   const MEDIOS = [
     { key: 'EFECTIVO', label: 'Efectivo' },
     { key: 'DEBITO', label: 'Débito' },
@@ -73,7 +71,7 @@
   const pagosCache = new Map(); // ventaId(number) -> array pagos
 
   // -------------------------
-  // Render: stats
+  // Stats
   // -------------------------
   function renderStats() {
     const statCaja = $('statCaja');
@@ -119,34 +117,21 @@
   }
 
   // -------------------------
-  // Filtro: bind + lógica
+  // Filtro
   // -------------------------
-  function bindFiltroMedioPagoWithRetry() {
-    // A veces el HTML se inyecta y el script se ejecuta “justo antes”.
-    // Hacemos retry corto (sin romper nada) hasta encontrar el select.
-    let tries = 0;
+  function bindFiltroMedioPago() {
+    const sel = $('filtroMedioPago');
+    if (!sel) {
+      console.warn('[dashboard] No existe #filtroMedioPago en el HTML.');
+      return;
+    }
 
-    const tryBind = () => {
-      tries++;
+    filtroMedio = normalizeMetodo(sel.value || 'TODOS') || 'TODOS';
 
-      const sel = $('filtroMedioPago');
-      if (!sel) {
-        if (tries <= 20) setTimeout(tryBind, 50);
-        else console.warn('[dashboard] No existe #filtroMedioPago en el HTML (después de retry).');
-        return;
-      }
-
-      // Inicial
+    sel.addEventListener('change', async () => {
       filtroMedio = normalizeMetodo(sel.value || 'TODOS') || 'TODOS';
-
-      // Rebind seguro (evitar listeners duplicados)
-      sel.onchange = async () => {
-        filtroMedio = normalizeMetodo(sel.value || 'TODOS') || 'TODOS';
-        await renderUltimasVentas();
-      };
-    };
-
-    tryBind();
+      await renderUltimasVentas();
+    });
   }
 
   async function getPagosVenta(ventaId) {
@@ -167,6 +152,7 @@
 
     const metodo = normalizeMetodo(v.metodo_pago);
 
+    // Filtra MIXTO directo
     if (f === 'MIXTO') return metodo === 'MIXTO';
 
     // Venta simple
@@ -182,7 +168,7 @@
   }
 
   // -------------------------
-  // Editor inline: helpers
+  // Editor inline
   // -------------------------
   function buildEditorHTML(venta) {
     const total = Number(venta.total || 0);
@@ -365,9 +351,6 @@
     return arr;
   }
 
-  // -------------------------
-  // Abrir/cerrar editor
-  // -------------------------
   async function openEditorForVenta(venta) {
     const tbody = $('ultimasVentasTbody');
     if (!tbody) return;
@@ -409,8 +392,8 @@
       if (suma <= 0) {
         const metodo = normalizeMetodo(venta.metodo_pago);
         const medioDefault = MEDIOS.some(x => x.key === metodo) ? metodo : 'EFECTIVO';
-
         setPillActiveState(venta.id, medioDefault, true);
+
         const ui3 = getEditorInputs(venta.id);
         if (ui3?.inputs?.[medioDefault]) ui3.inputs[medioDefault].value = String(Number(venta.total || 0));
       }
@@ -489,6 +472,7 @@
       if (action === 'guardarPagos') {
         const total = Number(venta.total || 0);
         const pagado = sumEditor(ventaId);
+
         if (Math.abs(total - pagado) > 0.01) {
           setEditorMsg(ventaId, 'No se puede guardar: la suma NO coincide con el total.', 'error');
           return;
@@ -502,6 +486,7 @@
 
         try {
           setEditorMsg(ventaId, 'Guardando...', 'info');
+
           await fetchJSON(`${API}/ventas/${ventaId}/pagos`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
@@ -523,7 +508,7 @@
   }
 
   // -------------------------
-  // Render: últimas ventas (CON FILTRO)
+  // Últimas ventas (CON FILTRO)
   // -------------------------
   async function renderUltimasVentas() {
     const empty = $('ultimasVentasEmpty');
@@ -632,10 +617,7 @@
     __inited = true;
 
     await bindDashboardActions();
-
-    // bind filtro (con retry, por si el HTML se inyectó justo tarde)
-    bindFiltroMedioPagoWithRetry();
-
+    bindFiltroMedioPago();
     await loadAndRender();
   };
 })();
