@@ -1,0 +1,21 @@
+# Node
+node_modules/
+
+# SQLite database (local)
+backend/db/*.db
+backend/db/*.db-shm
+backend/db/*.db-wal
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
