@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lis Sedería – Pedidos Señados</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Core primero (Bridge/App helpers) -->
+  <script src="js/app.js"></script>
+
+  <!-- Layout después -->
+  <script src="js/layout.js"></script>
+
+  <script>
+    (function bootPedidosSenados() {
+
+      if (typeof window.renderLayout !== 'function') {
+        console.error('[pedidos-senados] renderLayout no está disponible. ¿Cargó js/layout.js?');
+        return;
+      }
+
+      window.renderLayout({
+        containerId: 'app',
+        active: 'pedidos',
+        title: 'Pedidos Señados',
+        subtitle: 'Lista, buscá y gestioná el estado del pedido.'
+      });
+
+      const host = document.getElementById('pageContent');
+      if (!host) {
+        console.error('[pedidos-senados] No existe #pageContent. El layout no lo creó.');
+        return;
+      }
+
+      host.innerHTML = `
+        <div class="row" style="justify-content:space-between; align-items:center; gap:12px;">
+          <div class="small" style="opacity:.9;">Gestioná pedidos con seña y su saldo pendiente.</div>
+
+          <div class="row" style="gap:10px; align-items:center;">
+            <button class="btn" id="btnRefrescar" type="button">Refrescar</button>
+
+            <!-- Mismo ID para no romper JS, pero con look + icono reloj -->
+            <button class="cta" id="btnNuevoPedido" type="button"
+              style="display:inline-flex; align-items:center; gap:10px; white-space:nowrap;">
+              <span style="display:inline-flex; width:18px; height:18px; opacity:.95;">
+                <!-- Icono reloj inline (sin librerías) -->
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 8v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="2"/>
+                </svg>
+              </span>
+              <span style="font-weight:900;">Nuevo Pedido Señado</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="height:14px;"></div>
+
+        <div class="card" style="padding:14px;">
+          <div class="row" style="gap:10px; flex-wrap:wrap; align-items:flex-end;">
+            <div style="flex: 1; min-width: 260px;">
+              <div class="small" style="margin-bottom:6px;">Buscar (cliente)</div>
+              <input class="input" id="qPedidos" type="text" placeholder="Buscar por nombre del cliente..." />
+            </div>
+
+            <div style="min-width:220px;">
+              <div class="small" style="margin-bottom:6px;">Estado</div>
+              <select class="input" id="estadoPedidos">
+                <option value="TODOS">Todos</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="listo">Listo</option>
+                <option value="entregado">Entregado</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </div>
+
+            <div class="row" style="gap:10px;">
+              <button class="btn" id="btnBuscar" type="button">Buscar</button>
+              <button class="btn" id="btnLimpiar" type="button">Limpiar</button>
+            </div>
+          </div>
+
+          <div class="notice info" id="pedidosMsg" style="display:none; margin-top:12px;"></div>
+        </div>
+
+        <div style="height:14px;"></div>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+          <div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="font-weight:900;">Listado</div>
+            <div class="small" style="opacity:.85;">Se muestran hasta 100 resultados.</div>
+          </div>
+
+          <div style="overflow:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+              <thead>
+                <tr style="text-align:left; opacity:.9;">
+                  <th style="padding:12px 14px;">Fecha</th>
+                  <th style="padding:12px 14px;">Cliente</th>
+                  <th style="padding:12px 14px;">Total</th>
+                  <th style="padding:12px 14px;">Seña</th>
+                  <th style="padding:12px 14px;">Saldo</th>
+                  <th style="padding:12px 14px;">Estado</th>
+                  <th style="padding:12px 14px;">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="pedidosTbody">
+                <tr><td colspan="7" style="padding:14px; opacity:.85;">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Modal detalle -->
+        <div class="modal" id="pedidoModal" style="display:none;">
+          <div class="modal-card">
+            <div class="card" style="padding:14px;">
+              <div class="row" style="justify-content:space-between; align-items:flex-start;">
+                <div>
+                  <div style="font-weight:900;" id="mTitle">Pedido</div>
+                  <div class="small" style="opacity:.85;" id="mSub"></div>
+                </div>
+                <button class="btn" type="button" id="mClose">Cerrar</button>
+              </div>
+
+              <div style="height:12px;"></div>
+
+              <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="card" style="padding:12px;">
+                  <div class="small">Total</div>
+                  <div style="font-weight:900; font-size:18px;" id="mTotal">$0,00</div>
+                </div>
+                <div class="card" style="padding:12px;">
+                  <div class="small">Saldo</div>
+                  <div style="font-weight:900; font-size:18px;" id="mSaldo">$0,00</div>
+                </div>
+              </div>
+
+              <div style="height:12px;"></div>
+
+              <div class="card" style="padding:12px;">
+                <div class="small" style="margin-bottom:8px;">Items</div>
+                <div id="mItems" class="small" style="opacity:.9;"></div>
+              </div>
+
+              <div style="height:12px;"></div>
+
+              <div class="row" style="justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="min-width:220px;">
+                  <div class="small" style="margin-bottom:6px;">Cambiar estado</div>
+                  <select class="input" id="mEstado">
+                    <option value="pendiente">Pendiente</option>
+                    <option value="listo">Listo</option>
+                    <option value="entregado">Entregado</option>
+                    <option value="cancelado">Cancelado</option>
+                  </select>
+                </div>
+                <button class="cta" id="mGuardarEstado" type="button">Guardar estado</button>
+              </div>
+
+              <div class="notice info" id="mMsg" style="display:none; margin-top:12px;"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Redirect blindado (no depende de pedido-senado.js)
+      const btnNuevo = document.getElementById('btnNuevoPedido');
+      if (btnNuevo) {
+        btnNuevo.addEventListener('click', () => {
+          location.href = './nuevo-pedido-senado.html';
+        });
+      }
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+          const s = document.createElement('script');
+          if (id) s.id = id;
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+          document.body.appendChild(s);
+        });
+      }
+
+      loadScriptOnce('./js/pedido-senado.js', 'js-pedido-senado')
+        .then(() => window.initPedidosSenados && window.initPedidosSenados())
+        .catch((e) => console.error(e));
+
+    })();
+  </script>
+</body>
+</html>

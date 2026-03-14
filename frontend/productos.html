@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Productos</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <div id="app"></div>
+
+  <script src="js/app.js"></script>
+  <script src="js/layout.js"></script>
+
+  <script>
+    (function bootProductos() {
+      renderLayout({
+        containerId: 'app',
+        active: 'productos',
+        title: 'Productos',
+        subtitle: 'Catálogo de productos'
+      });
+
+      const page = document.getElementById('pageContent');
+      if (!page) {
+        console.error('No existe #pageContent. Revisá layout.js');
+        return;
+      }
+
+      page.innerHTML = `
+        <div class="container productosPage">
+          <div class="header">
+            <div class="hgroup">
+              <h1>Productos</h1>
+              <p>Catálogo de productos</p>
+            </div>
+
+            <div class="row">
+              <button class="btn" id="btnVolver" type="button">Volver</button>
+              <button class="cta productosNewBtn" id="btnNuevoProducto" type="button">
+                <span>＋</span>
+                <span>Nuevo Producto</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card productosToolbar productosToolbarBase44">
+  <div class="productosToolbarInner">
+    <div class="productosSearchWrap productosSearchWrapWide">
+      <span class="productosSearchIcon">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="11" cy="11" r="7"></circle>
+    <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+  </svg>
+</span>
+      <input
+        class="input productosSearchInput"
+        id="productosBuscar"
+        placeholder="Buscar producto..."
+      />
+    </div>
+
+    <div class="productosSelectWrap">
+      <select class="input productosSelect productosSelectDark" id="productosCategoria">
+        <option value="todas">Todas las categorías</option>
+        <option value="telas">Telas</option>
+        <option value="hilos">Hilos</option>
+        <option value="cintas">Cintas</option>
+        <option value="cierres">Cierres</option>
+        <option value="elasticos">Elásticos</option>
+        <option value="agujas">Agujas</option>
+        <option value="botones">Botones</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+          <div id="productosGridPage" class="productosPageGrid">
+            <div
+              class="card productoCard"
+              data-nombre="Cierre invisible 20cm"
+              data-precio="150"
+              data-stock="60"
+              data-categoria="Cierres"
+              data-activo="true"
+            >
+              <div class="productoCardImg productoCardImgPlaceholder">📦</div>
+              <div class="productoCardBody">
+                <div class="productoCardTop">
+                  <div>
+                    <div class="productoCardName">Cierre invisible 20cm</div>
+                    <div class="productoCardTag tag-cierres">Cierres</div>
+                  </div>
+
+                  <div class="productoCardActions">
+                    <button class="btnIcon" data-action="edit" type="button" title="Editar">✎</button>
+                    <button class="btnIcon danger" type="button" title="Eliminar">🗑</button>
+                  </div>
+                </div>
+
+                <div class="productoCardBottom">
+                  <div class="productoCardPrice">$150,00</div>
+                  <div class="productoCardStock">Stock 60</div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card productoCard"
+              data-nombre="Elástico plano 3cm"
+              data-precio="120"
+              data-stock="45"
+              data-categoria="Elásticos"
+              data-activo="true"
+            >
+              <div class="productoCardImg productoCardImgPlaceholder">📦</div>
+              <div class="productoCardBody">
+                <div class="productoCardTop">
+                  <div>
+                    <div class="productoCardName">Elástico plano 3cm</div>
+                    <div class="productoCardTag">Elásticos</div>
+                  </div>
+
+                  <div class="productoCardActions">
+                    <button class="btnIcon" data-action="edit" type="button" title="Editar">✎</button>
+                    <button class="btnIcon danger" type="button" title="Eliminar">🗑</button>
+                  </div>
+                </div>
+
+                <div class="productoCardBottom">
+                  <div class="productoCardPrice">$120,00</div>
+                  <div class="productoCardStock">Stock 45</div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card productoCard"
+              data-nombre="Hilo de seda rojo"
+              data-precio="680"
+              data-stock="30"
+              data-categoria="Hilos"
+              data-activo="true"
+            >
+              <div class="productoCardImg productoCardImgPlaceholder">📦</div>
+              <div class="productoCardBody">
+                <div class="productoCardTop">
+                  <div>
+                    <div class="productoCardName">Hilo de seda rojo</div>
+                    <div class="productoCardTag">Hilos</div>
+                  </div>
+
+                  <div class="productoCardActions">
+                    <button class="btnIcon" data-action="edit" type="button" title="Editar">✎</button>
+                    <button class="btnIcon danger" type="button" title="Eliminar">🗑</button>
+                  </div>
+                </div>
+
+                <div class="productoCardBottom">
+                  <div class="productoCardPrice">$680,00</div>
+                  <div class="productoCardStock">Stock 30</div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card productoCard"
+              data-nombre="Tela de lino natural"
+              data-precio="2500"
+              data-stock="15"
+              data-categoria="Telas"
+              data-activo="true"
+            >
+              <div class="productoCardImg productoCardImgPlaceholder">📦</div>
+              <div class="productoCardBody">
+                <div class="productoCardTop">
+                  <div>
+                    <div class="productoCardName">Tela de lino natural</div>
+                    <div class="productoCardTag">Telas</div>
+                  </div>
+
+                  <div class="productoCardActions">
+                    <button class="btnIcon" data-action="edit" type="button" title="Editar">✎</button>
+                    <button class="btnIcon danger" type="button" title="Eliminar">🗑</button>
+                  </div>
+                </div>
+
+                <div class="productoCardBottom">
+                  <div class="productoCardPrice">$2.500,00</div>
+                  <div class="productoCardStock">Stock 15</div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card productoCard"
+              data-nombre="Hilo de algodón blanco"
+              data-precio="450"
+              data-stock="50"
+              data-categoria="Hilos"
+              data-activo="true"
+            >
+              <div class="productoCardImg productoCardImgPlaceholder">📦</div>
+              <div class="productoCardBody">
+                <div class="productoCardTop">
+                  <div>
+                    <div class="productoCardName">Hilo de algodón blanco</div>
+                    <div class="productoCardTag">Hilos</div>
+                  </div>
+
+                  <div class="productoCardActions">
+                    <button class="btnIcon" data-action="edit" type="button" title="Editar">✎</button>
+                    <button class="btnIcon danger" type="button" title="Eliminar">🗑</button>
+                  </div>
+                </div>
+
+                <div class="productoCardBottom">
+                  <div class="productoCardPrice">$450,00</div>
+                  <div class="productoCardStock">Stock 50</div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card productoCard"
+              data-nombre="Cinta de raso 2cm"
+              data-precio="95"
+              data-stock="80"
+              data-categoria="Cintas"
+              data-activo="false"
+            >
+              <div class="productoCardImg productoCardImgPlaceholder">📦</div>
+              <div class="productoCardBody">
+                <div class="productoCardTop">
+                  <div>
+                    <div class="productoCardName">Cinta de raso 2cm</div>
+                    <div class="productoCardTag">Cintas</div>
+                  </div>
+
+                  <div class="productoCardActions">
+                    <button class="btnIcon" data-action="edit" type="button" title="Editar">✎</button>
+                    <button class="btnIcon danger" type="button" title="Eliminar">🗑</button>
+                  </div>
+                </div>
+
+                <div class="productoCardBottom">
+                  <div class="productoCardPrice">$95,00</div>
+                  <div class="productoCardStock">Stock 80</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL PRODUCTO -->
+        <dialog id="dlgNuevoProducto">
+          <div class="card productoModalCard">
+            <div class="productoModalHeader">
+              <h2 id="productoModalTitulo">Nuevo Producto</h2>
+              <button class="btn productoModalClose" id="btnCerrarNuevoProducto" type="button">✕</button>
+            </div>
+
+            <div class="productoModalBody">
+              <div class="productoFormBlock">
+                <label class="small productoLabel">Imagen del producto</label>
+
+                <div class="productoUploadRow">
+                  <div class="productoUploadPreview" id="productoUploadPreview">
+                    <span>📦</span>
+                  </div>
+
+                  <div>
+                    <label class="btn productoUploadBtn" for="productoImagenInput">
+                      ⤴ Subir foto
+                    </label>
+                    <input type="file" id="productoImagenInput" accept="image/*" hidden>
+                  </div>
+                </div>
+              </div>
+
+              <div class="productoFormBlock">
+                <label class="small productoLabel" for="productoNombre">Nombre *</label>
+                <input class="input" id="productoNombre" type="text" placeholder="Nombre del producto">
+              </div>
+
+              <div class="productoFormGrid2">
+                <div class="productoFormBlock">
+                  <label class="small productoLabel" for="productoPrecio">Precio *</label>
+                  <input class="input" id="productoPrecio" type="number" min="0" step="0.01" placeholder="0.00">
+                </div>
+
+                <div class="productoFormBlock">
+                  <label class="small productoLabel" for="productoStock">Stock</label>
+                  <input class="input" id="productoStock" type="number" min="0" step="1" placeholder="Cantidad">
+                </div>
+              </div>
+
+              <div class="productoFormBlock">
+                <label class="small productoLabel" for="productoCategoriaInput">Categoría</label>
+                <input class="input" id="productoCategoriaInput" type="text" placeholder="Ej: Bebidas, Comidas, Limpieza...">
+              </div>
+
+              <div class="productoSwitchRow">
+                <div>
+                  <div class="productoSwitchTitle">Producto activo</div>
+                </div>
+
+                <button class="productoSwitch is-on" id="productoActivoBtn" type="button" aria-pressed="true">
+                  <span class="productoSwitchKnob"></span>
+                </button>
+              </div>
+
+              <div class="notice" id="productoMsg"></div>
+
+              <button class="cta productoCrearBtn" id="btnGuardarProducto" type="button">
+                Crear Producto
+              </button>
+            </div>
+          </div>
+        </dialog>
+      `;
+
+      const $ = (id) => document.getElementById(id);
+
+      let modoEdicion = false;
+      let cardEditando = null;
+
+      function abrirModalNuevoProducto() {
+        const dlg = $('dlgNuevoProducto');
+        if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+      }
+
+      function cerrarModalNuevoProducto() {
+        const dlg = $('dlgNuevoProducto');
+        if (dlg && typeof dlg.close === 'function') dlg.close();
+      }
+
+      function setActivoSwitch(activo) {
+        const btn = $('productoActivoBtn');
+        if (!btn) return;
+
+        btn.classList.toggle('is-on', !!activo);
+        btn.classList.toggle('is-off', !activo);
+        btn.setAttribute('aria-pressed', String(!!activo));
+      }
+
+      function toggleActivo() {
+        const btn = $('productoActivoBtn');
+        if (!btn) return;
+
+        const isOn = btn.classList.contains('is-on');
+        setActivoSwitch(!isOn);
+      }
+
+      function resetPreviewImagen() {
+        const box = $('productoUploadPreview');
+        if (!box) return;
+        box.innerHTML = '<span>📦</span>';
+      }
+
+      function previewImagen(file) {
+        const box = $('productoUploadPreview');
+        if (!box || !file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          box.innerHTML = '<img src="' + e.target.result + '" alt="Preview">';
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function setModoCrear() {
+        modoEdicion = false;
+        cardEditando = null;
+
+        if ($('productoModalTitulo')) $('productoModalTitulo').textContent = 'Nuevo Producto';
+        if ($('btnGuardarProducto')) $('btnGuardarProducto').textContent = 'Crear Producto';
+
+        if ($('productoNombre')) $('productoNombre').value = '';
+        if ($('productoPrecio')) $('productoPrecio').value = '';
+        if ($('productoStock')) $('productoStock').value = '';
+        if ($('productoCategoriaInput')) $('productoCategoriaInput').value = '';
+        if ($('productoImagenInput')) $('productoImagenInput').value = '';
+
+        setActivoSwitch(true);
+        resetPreviewImagen();
+
+        const msg = $('productoMsg');
+        if (msg) {
+          msg.textContent = '';
+          msg.style.display = 'none';
+          msg.className = 'notice';
+        }
+      }
+
+      function setModoEditar(card) {
+        if (!card) return;
+
+        modoEdicion = true;
+        cardEditando = card;
+
+        if ($('productoModalTitulo')) $('productoModalTitulo').textContent = 'Editar Producto';
+        if ($('btnGuardarProducto')) $('btnGuardarProducto').textContent = 'Actualizar';
+
+        if ($('productoNombre')) $('productoNombre').value = card.dataset.nombre || '';
+        if ($('productoPrecio')) $('productoPrecio').value = card.dataset.precio || '';
+        if ($('productoStock')) $('productoStock').value = card.dataset.stock || '';
+        if ($('productoCategoriaInput')) $('productoCategoriaInput').value = card.dataset.categoria || '';
+
+        const activo = String(card.dataset.activo || 'true') === 'true';
+        setActivoSwitch(activo);
+        resetPreviewImagen();
+
+        const msg = $('productoMsg');
+        if (msg) {
+          msg.textContent = '';
+          msg.style.display = 'none';
+          msg.className = 'notice';
+        }
+      }
+
+      function guardarProductoVisualmente() {
+        const nombre = ($('productoNombre')?.value || '').trim();
+        const precio = Number($('productoPrecio')?.value || 0);
+        const stock = ($('productoStock')?.value || '').trim();
+        const categoria = ($('productoCategoriaInput')?.value || '').trim();
+        const activo = $('productoActivoBtn')?.classList.contains('is-on');
+
+        const msg = $('productoMsg');
+        if (!nombre) {
+          if (msg) {
+            msg.className = 'notice error';
+            msg.style.display = 'block';
+            msg.textContent = 'El nombre es obligatorio.';
+          }
+          return;
+        }
+
+        if (!modoEdicion) {
+          if (msg) {
+            msg.className = 'notice ok';
+            msg.style.display = 'block';
+            msg.textContent = 'Producto creado visualmente. Después lo conectamos al backend.';
+          }
+          return;
+        }
+
+        if (!cardEditando) return;
+
+        cardEditando.dataset.nombre = nombre;
+        cardEditando.dataset.precio = String(precio);
+        cardEditando.dataset.stock = String(stock);
+        cardEditando.dataset.categoria = categoria;
+        cardEditando.dataset.activo = String(!!activo);
+
+        const nombreEl = cardEditando.querySelector('.productoCardName');
+        const tagEl = cardEditando.querySelector('.productoCardTag');
+        const priceEl = cardEditando.querySelector('.productoCardPrice');
+        const stockEl = cardEditando.querySelector('.productoCardStock');
+
+        if (nombreEl) nombreEl.textContent = nombre;
+        if (tagEl) tagEl.textContent = categoria || 'Sin categoría';
+        if (priceEl) {
+          const precioFormateado = Number(precio || 0).toLocaleString('es-AR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+          priceEl.textContent = `$${precioFormateado}`;
+        }
+        if (stockEl) stockEl.textContent = `Stock ${stock || 0}`;
+
+        if (msg) {
+          msg.className = 'notice ok';
+          msg.style.display = 'block';
+          msg.textContent = 'Producto actualizado.';
+        }
+
+        setTimeout(() => {
+          cerrarModalNuevoProducto();
+          setModoCrear();
+        }, 500);
+      }
+
+      $('btnVolver')?.addEventListener('click', () => {
+        location.href = './dashboard.html';
+      });
+
+      $('btnNuevoProducto')?.addEventListener('click', () => {
+        setModoCrear();
+        abrirModalNuevoProducto();
+      });
+
+      $('btnCerrarNuevoProducto')?.addEventListener('click', () => {
+        cerrarModalNuevoProducto();
+      });
+
+      $('productoActivoBtn')?.addEventListener('click', toggleActivo);
+
+      $('productoImagenInput')?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) previewImagen(file);
+      });
+
+      $('btnGuardarProducto')?.addEventListener('click', guardarProductoVisualmente);
+
+      $('productosGridPage')?.addEventListener('click', (e) => {
+        const btnEdit = e.target.closest('[data-action="edit"]');
+        if (!btnEdit) return;
+
+        const card = btnEdit.closest('.productoCard');
+        if (!card) return;
+
+        setModoEditar(card);
+        abrirModalNuevoProducto();
+      });
+
+      $('dlgNuevoProducto')?.addEventListener('click', (e) => {
+        const modalCard = document.querySelector('.productoModalCard');
+        if (!modalCard) return;
+
+        const rect = modalCard.getBoundingClientRect();
+        const inDialog =
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom;
+
+        if (!inDialog) cerrarModalNuevoProducto();
+      });
+    })();
+  </script>
+
+</body>
+</html>

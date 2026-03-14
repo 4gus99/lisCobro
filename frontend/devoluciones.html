@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Devoluciones</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <div id="app"></div>
+
+  <!-- Core primero -->
+  <script src="js/app.js"></script>
+
+  <!-- Layout después -->
+  <script src="js/layout.js"></script>
+
+  <script>
+    (function bootDevoluciones() {
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+
+          const s = document.createElement('script');
+          if (id) s.id = id;
+
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+
+          document.body.appendChild(s);
+        });
+      }
+
+      renderLayout({
+        containerId: 'app',
+        active: 'devoluciones',
+        title: 'Devoluciones',
+        subtitle: 'Historial de devoluciones realizadas'
+      });
+
+      const page = document.getElementById('pageContent');
+      if (!page) {
+        console.error('[devoluciones] No existe #pageContent');
+        return;
+      }
+
+      page.innerHTML = `
+        <div class="container devolucionesPage">
+
+          <!-- Header principal -->
+          <div class="header">
+            <div class="hgroup">
+              <h1>Devoluciones</h1>
+              <p class="small">Historial de devoluciones realizadas</p>
+            </div>
+
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+              <button class="btn" id="btnVolver" type="button">Volver</button>
+              <button class="btn btn-primary" id="btnNuevaDevolucion" type="button">
+                Nueva Devolución
+              </button>
+            </div>
+          </div>
+
+          <!-- ========================= -->
+          <!-- VISTA HISTORIAL -->
+          <!-- ========================= -->
+          <section id="vistaHistorialDevoluciones">
+
+            <!-- Resumen -->
+            <div id="resumenDevolucionesCard" class="card" style="margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:stretch; gap:18px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:260px;">
+                  <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                    <span style="font-size:18px;">ⓘ</span>
+                    <strong style="font-size:20px;">Resumen de Devoluciones</strong>
+                  </div>
+
+                  <div class="small" style="margin-bottom:6px;">Total devuelto</div>
+                  <div id="totalDevueltoResumen" style="font-size:42px; font-weight:800; line-height:1.1;">
+                    -$0,00
+                  </div>
+                </div>
+
+                <div style="min-width:160px; text-align:right; display:flex; flex-direction:column; justify-content:flex-end;">
+                  <div class="small" style="margin-bottom:6px;">Cantidad</div>
+                  <div id="cantidadDevolucionesResumen" style="font-size:36px; font-weight:800; line-height:1.1;">
+                    0
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista -->
+            <div id="listaDevoluciones">
+              <div class="card">
+                <div class="small">Cargando devoluciones...</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========================= -->
+          <!-- VISTA NUEVA DEVOLUCIÓN -->
+          <!-- ========================= -->
+          <section id="vistaNuevaDevolucion" style="display:none;">
+
+            <!-- Header interno -->
+            <div class="header" style="margin-bottom:18px;">
+              <div class="hgroup">
+                <h1>Nueva Devolución</h1>
+                <p class="small">Registrar una devolución de productos</p>
+              </div>
+
+              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <button class="btn" id="btnVolverHistorialDevoluciones" type="button">Volver</button>
+              </div>
+            </div>
+
+            <!-- Paso 1: seleccionar venta -->
+            <div class="card" style="margin-bottom:16px;">
+              <h2 style="margin-bottom:16px;">Seleccionar venta original</h2>
+
+              <div style="margin-bottom:16px;">
+                <input
+                  id="buscarVentaOriginal"
+                  type="text"
+                  class="input"
+                  placeholder="Buscar por cliente..."
+                  autocomplete="off"
+                />
+              </div>
+
+              <div id="listaVentasOriginales">
+                <div class="small">Buscá una venta para empezar.</div>
+              </div>
+            </div>
+
+            <!-- Paso 2: venta seleccionada -->
+            <div class="card" style="margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                <div>
+                  <h2 style="margin-bottom:8px;">Venta seleccionada</h2>
+                  <div id="ventaSeleccionadaInfo" class="small">
+                    Todavía no seleccionaste ninguna venta.
+                  </div>
+                </div>
+
+                <button class="btn" id="btnCambiarVenta" type="button" style="display:none;">
+                  Cambiar
+                </button>
+              </div>
+
+              <div style="margin-top:16px;">
+                <div class="small" style="margin-bottom:10px;">Seleccionar productos a devolver:</div>
+                <div id="productosVentaSeleccionada">
+                  <div class="small">Primero seleccioná una venta.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Paso 3: formulario -->
+            <div class="card">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                <div>
+                  <label class="small" for="motivoDevolucion" style="display:block; margin-bottom:8px;">
+                    Motivo de la devolución *
+                  </label>
+                  <select id="motivoDevolucion" class="input">
+                    <option value="">Seleccionar motivo</option>
+                    <option value="ERROR_EN_PEDIDO">Error en pedido</option>
+                    <option value="PRODUCTO_DEFECTUOSO">Producto defectuoso</option>
+                    <option value="CAMBIO_CLIENTE">Cambio solicitado por cliente</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="small" for="tipoDevolucion" style="display:block; margin-bottom:8px;">
+                    Tipo de devolución
+                  </label>
+                  <select id="tipoDevolucion" class="input">
+                    <option value="REEMBOLSO_EFECTIVO">Reembolso efectivo</option>
+                    <option value="NOTA_CREDITO">Nota de crédito</option>
+                    <option value="CAMBIO_PRODUCTO">Cambio de producto</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <label class="small" for="notasDevolucion" style="display:block; margin-bottom:8px;">
+                  Notas adicionales
+                </label>
+                <textarea
+                  id="notasDevolucion"
+                  class="input"
+                  rows="4"
+                  placeholder="Agregar observaciones..."
+                  style="resize:vertical;"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Acciones -->
+            <div style="margin-top:18px; display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap;">
+              <button class="btn" id="btnCancelarNuevaDevolucion" type="button">
+                Cancelar
+              </button>
+              <button class="btn btn-primary" id="btnRegistrarDevolucion" type="button">
+                Registrar Devolución
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- ========================= -->
+        <!-- MODAL DETALLE DEVOLUCIÓN -->
+        <!-- ========================= -->
+        <dialog id="dlgDetalleDevolucion">
+          <div class="card" style="width:min(760px, 92vw); max-width:92vw;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <h2 style="margin:0;">Detalle de la Devolución</h2>
+              <button class="btn" id="btnCerrarDetalleDevolucion" type="button">✕</button>
+            </div>
+
+            <div id="detalleDevolucionContenido" style="margin-top:18px;">
+              <div class="small">Cargando detalle...</div>
+            </div>
+          </div>
+        </dialog>
+      `;
+
+      document.getElementById('btnVolver')?.addEventListener('click', () => {
+        window.location.assign('./dashboard.html');
+      });
+
+      document.getElementById('btnVolverHistorialDevoluciones')?.addEventListener('click', () => {
+        if (typeof window.volverAHistorialDevoluciones === 'function') {
+          window.volverAHistorialDevoluciones();
+        } else {
+          window.location.assign('./devoluciones.html');
+        }
+      });
+
+      loadScriptOnce('./js/devoluciones.js', 'devolucionesJS')
+        .then(() => {
+          if (typeof window.initDevoluciones === 'function') {
+            window.initDevoluciones();
+          } else {
+            console.error('initDevoluciones() no existe');
+          }
+        })
+        .catch(console.error);
+
+    })();
+  </script>
+
+</body>
+</html>

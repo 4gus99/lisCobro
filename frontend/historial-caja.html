@@ -10,13 +10,29 @@
 
   <div id="app"></div>
 
-  <!-- 1) Layout -->
+  <!-- Core primero -->
+  <script src="js/app.js"></script>
+
+  <!-- Layout después -->
   <script src="js/layout.js"></script>
 
-  <!-- 2) Boot (SIN DOMContentLoaded) -->
   <script>
     (function bootHistorialCaja() {
-      // 1) Layout
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+          const s = document.createElement('script');
+          if (id) s.id = id;
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+          document.body.appendChild(s);
+        });
+      }
+
+      // Layout
       renderLayout({
         containerId: 'app',
         active: 'historial',
@@ -24,10 +40,9 @@
         subtitle: 'Turnos abiertos y cerrados'
       });
 
-      // 2) HTML real
       const page = document.getElementById('pageContent');
       if (!page) {
-        console.error('No existe #pageContent. Revisar layout.js');
+        console.error('[historial] No existe #pageContent');
         return;
       }
 
@@ -72,26 +87,22 @@
         </div>
       `;
 
-      // 3) Cargar JS DESPUÉS del HTML real
-      const script = document.createElement('script');
+      // Botón volver
+      document.getElementById('btnVolver')?.addEventListener('click', () => {
+        window.location.assign('./dashboard.html');
+      });
 
-      // IMPORTANTE:
-      // Este HTML está en /frontend, y el JS está en /frontend/js/historial-caja.js
-      script.src = './js/historial-caja.js';
+      // Módulo
+      loadScriptOnce('./js/historial-caja.js', 'historialJS')
+        .then(() => {
+          if (typeof window.initHistorialCaja === 'function') {
+            window.initHistorialCaja();
+          } else {
+            console.error('initHistorialCaja() no existe');
+          }
+        })
+        .catch(console.error);
 
-      script.onload = () => {
-        if (typeof window.initHistorialCaja === 'function') {
-          window.initHistorialCaja();
-        } else {
-          console.error('initHistorialCaja no existe en ./js/historial-caja.js');
-        }
-      };
-
-      script.onerror = () => {
-        console.error('No se pudo cargar ./js/historial-caja.js (revisar ruta y nombre).');
-      };
-
-      document.body.appendChild(script);
     })();
   </script>
 

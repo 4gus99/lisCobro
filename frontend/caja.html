@@ -3,147 +3,1116 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Sedería – Resumen de Caja</title>
+  <title>Sedería – Gestión de Caja</title>
   <link rel="stylesheet" href="./pos.css">
+
+  <style>
+    /* =========================================================
+       CAJA PAGE – PREMIUM LAYER
+    ========================================================== */
+
+    .cajaGestionPage{
+      max-width: 1440px;
+      margin: 0 auto;
+      padding-bottom: 36px;
+    }
+
+    .gcPageTop{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom: 18px;
+    }
+
+    .gcPageTop .hgroup h1{
+      margin:0;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: rgba(255,255,255,0.98);
+    }
+
+    .gcPageTop .hgroup p{
+      margin:8px 0 0;
+      color: rgba(255,255,255,0.60);
+      font-size: 14px;
+    }
+
+    .gcPageTopRight{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .gcPageBadge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      min-height:38px;
+      padding:0 14px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.10);
+      color: rgba(255,255,255,0.82);
+      font-size:13px;
+      font-weight:700;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.03),
+        0 10px 24px rgba(0,0,0,0.14);
+    }
+
+    .gcPageBadgeDot{
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      background: #22c55e;
+      box-shadow: 0 0 14px rgba(34,197,94,0.75);
+      flex:0 0 8px;
+    }
+
+    .dashboardGrid{
+      display:grid;
+      grid-template-columns: minmax(0, 1.45fr) 380px;
+      gap:18px;
+      align-items:start;
+    }
+
+    .dashboardMain{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+
+    .dashboardAside{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .dashCard{
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.03));
+      box-shadow:
+        0 24px 80px rgba(0,0,0,0.24),
+        inset 0 1px 0 rgba(255,255,255,0.03);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 20px;
+    }
+
+    .dashCard::before{
+      content:"";
+      position:absolute;
+      inset:0 0 auto 0;
+      height:1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+      pointer-events:none;
+    }
+
+    .dashCardHero{
+      padding: 22px;
+      background:
+        radial-gradient(1200px 260px at 0% 0%, rgba(225,29,72,0.10), transparent 55%),
+        radial-gradient(900px 200px at 100% 0%, rgba(59,130,246,0.10), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.03));
+    }
+
+    .dashHeroLeft{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:18px;
+      margin-bottom: 18px;
+    }
+
+    .gcTurnoActivoIcon{
+      width:60px;
+      height:60px;
+      border-radius:18px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.05));
+      border:1px solid rgba(255,255,255,0.10);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:26px;
+      box-shadow:
+        0 12px 28px rgba(0,0,0,0.18),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+      flex:0 0 auto;
+    }
+
+    .gcTurnoActivoInfo{
+      min-width:0;
+      flex:1;
+    }
+
+    .gcTurnoActivoTop{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .gcTurnoActivoTop h2{
+      margin:0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: rgba(255,255,255,0.98);
+    }
+
+    .gcTurnoActivoMeta{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:8px;
+      color: rgba(255,255,255,0.62);
+      font-size: 13px;
+    }
+
+    .gcStatusBadge{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:30px;
+      padding:0 12px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:900;
+      letter-spacing:.2px;
+      border:1px solid rgba(34,197,94,0.28);
+      background: rgba(34,197,94,0.14);
+      color: rgba(220,255,230,0.96);
+      box-shadow: 0 0 18px rgba(34,197,94,0.10);
+    }
+
+    .dashHeroStats{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap:14px;
+    }
+
+    .dashStat{
+      min-height: 116px;
+      border-radius: 22px;
+      padding: 16px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.02),
+        0 10px 30px rgba(0,0,0,0.10);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .dashStatLabel{
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.56);
+      letter-spacing: .01em;
+    }
+
+    .dashStatValue{
+      font-size: 30px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: rgba(255,255,255,0.98);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap:anywhere;
+    }
+
+    .dashStatAction{
+      align-items:flex-start;
+      justify-content:center;
+    }
+
+    .dashStatAction .btn{
+      min-height:44px;
+      border-radius:14px;
+      padding: 10px 16px;
+    }
+
+    .dashCardChart{
+      padding: 20px;
+    }
+
+    .gcHistoryHead{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+
+    .gcSectionTitle{
+      font-size:16px;
+      font-weight:900;
+      color: rgba(255,255,255,0.96);
+      letter-spacing:-0.01em;
+    }
+
+    .gcChartToolbar{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .gcChartSelect{
+      min-width: 156px;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      color: rgba(255,255,255,0.92);
+      outline: none;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.02),
+        0 8px 24px rgba(0,0,0,0.12);
+    }
+
+    .gcChartSelect:focus{
+      border-color: rgba(225,29,72,0.45);
+      box-shadow:
+        0 0 0 3px rgba(225,29,72,0.14),
+        0 12px 30px rgba(0,0,0,0.14);
+    }
+
+    .gcWeeklyChartWrap{
+      position: relative;
+      border-radius: 22px;
+      padding: 10px 8px 2px;
+      background:
+        radial-gradient(1000px 220px at 20% 0%, rgba(74,222,128,0.06), transparent 65%),
+        radial-gradient(900px 220px at 80% 0%, rgba(129,140,248,0.07), transparent 62%),
+        linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      border:1px solid rgba(255,255,255,0.06);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    #gcWeeklyChart{
+      display:block;
+      width:100%;
+      height:340px;
+    }
+
+    .gcChartTooltip{
+      position:absolute;
+      min-width: 176px;
+      max-width: 250px;
+      padding: 12px 12px;
+      border-radius: 16px;
+      background: rgba(8,12,22,0.94);
+      border: 1px solid rgba(255,255,255,0.10);
+      box-shadow:
+        0 20px 44px rgba(0,0,0,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .12s ease, transform .12s ease;
+      z-index: 20;
+    }
+
+    .gcChartTooltip.is-visible{
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .gcChartTooltipTitle{
+      font-size: 12px;
+      font-weight: 800;
+      color: rgba(255,255,255,0.65);
+      margin-bottom: 8px;
+    }
+
+    .gcChartTooltipRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .gcChartTooltipLabel{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      min-width:0;
+    }
+
+    .gcChartTooltipDot{
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      display:inline-block;
+      flex:0 0 8px;
+    }
+
+    .gcChartTooltipDot.green{
+      background:#4ade80;
+      box-shadow: 0 0 10px rgba(74,222,128,0.7);
+    }
+
+    .gcChartTooltipDot.blue{
+      background:#818cf8;
+      box-shadow: 0 0 10px rgba(129,140,248,0.7);
+    }
+
+    .gcFakeChartLegend{
+      display:flex;
+      align-items:center;
+      gap:18px;
+      flex-wrap:wrap;
+      margin-top:14px;
+      font-size:13px;
+      color: rgba(255,255,255,0.68);
+    }
+
+    .gcFakeChartLegend span{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .gcLegendDot{
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      display:inline-block;
+    }
+
+    .gcLegendDotGreen{
+      background:#4ade80;
+      box-shadow: 0 0 12px rgba(74,222,128,0.75);
+    }
+
+    .gcLegendDotBlue{
+      background:#818cf8;
+      box-shadow: 0 0 12px rgba(129,140,248,0.75);
+    }
+
+    .dashBottomGrid{
+      display:grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+      gap:18px;
+      align-items:start;
+    }
+
+    .gcExpectedCard{
+      background:
+        radial-gradient(700px 200px at 0% 0%, rgba(34,197,94,0.08), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.025)) !important;
+      border-color: rgba(34,197,94,0.16) !important;
+    }
+
+    .gcExpectedRows{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .gcExpectedRow{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      color: rgba(255,255,255,0.86);
+      font-size:14px;
+    }
+
+    .gcExpectedPositive strong{
+      color: rgba(74,222,128,0.96);
+    }
+
+    .gcExpectedNegative strong{
+      color: rgba(248,113,113,0.96);
+    }
+
+    .gcExpectedDivider{
+      height:1px;
+      margin:18px 0 14px;
+      background: rgba(255,255,255,0.12);
+    }
+
+    .gcExpectedTotal{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      font-size:18px;
+      font-weight:900;
+    }
+
+    .gcExpectedTotal strong{
+      font-size:24px;
+      letter-spacing:-0.02em;
+      color: rgba(255,255,255,0.98);
+    }
+
+    .gcSimpleList{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .gcSimpleItem{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      padding:14px 14px;
+      border-radius:18px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .gcSimpleItemTitle{
+      font-weight:800;
+      color: rgba(255,255,255,0.95);
+      margin-bottom:2px;
+    }
+
+    .gcSimpleItemRight{
+      font-weight:900;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gcNegativo{
+      color: rgba(248,113,113,0.95);
+    }
+
+    .gcMediosGridAside{
+      grid-template-columns: 1fr !important;
+      gap:12px !important;
+    }
+
+    .gcHistoryList{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .gcHistoryItem{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:14px;
+      padding:14px 14px;
+      border-radius:18px;
+      background: rgba(255,255,255,0.03);
+      border:1px solid rgba(255,255,255,0.08);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    .gcHistoryItemLeft{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width:0;
+      flex:1;
+    }
+
+    .gcHistoryIcon{
+      width:42px;
+      height:42px;
+      border-radius:14px;
+      background: rgba(255,255,255,0.06);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:18px;
+      flex:0 0 auto;
+    }
+
+    .gcHistoryInfo{
+      min-width:0;
+    }
+
+    .gcHistoryTitle{
+      font-weight:900;
+      color: rgba(255,255,255,0.96);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gcHistoryItemRight{
+      text-align:right;
+      flex:0 0 auto;
+    }
+
+    .gcHistoryTotal{
+      font-size:22px;
+      font-weight:900;
+      line-height:1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gcDiffBadge{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:28px;
+      padding:0 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:800;
+      margin-bottom:6px;
+    }
+
+    .gcDiffBadge.neg{
+      background: rgba(248,113,113,0.14);
+      color: rgba(255,200,200,0.95);
+    }
+
+    .gcDiffBadge.pos{
+      background: rgba(34,197,94,0.14);
+      color: rgba(220,255,230,0.95);
+    }
+
+    .gcClosedWrap{
+      display:flex;
+      justify-content:center;
+      margin-top: 12px;
+    }
+
+    .gcClosedCard{
+      width:100%;
+      max-width: 620px;
+      overflow:hidden;
+      padding:0 !important;
+      border-radius:28px !important;
+      border:1px solid rgba(255,255,255,0.10) !important;
+      box-shadow:
+        0 30px 90px rgba(0,0,0,0.26),
+        inset 0 1px 0 rgba(255,255,255,0.03) !important;
+    }
+
+    .gcClosedHead{
+      display:flex;
+      gap:14px;
+      align-items:center;
+      padding:26px 26px 22px;
+      background:
+        radial-gradient(900px 180px at 0% 0%, rgba(225,29,72,0.10), transparent 60%),
+        linear-gradient(135deg, rgba(24,33,50,0.98), rgba(15,23,38,0.98));
+      border-bottom:1px solid rgba(255,255,255,0.06);
+    }
+
+    .gcClosedIcon{
+      width:48px;
+      height:48px;
+      border-radius:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: rgba(255,255,255,0.10);
+      font-size:22px;
+      flex:0 0 auto;
+    }
+
+    .gcClosedTitle{
+      margin:0;
+      font-size:20px;
+      font-weight:900;
+      color: rgba(255,255,255,0.98);
+      letter-spacing:-0.02em;
+    }
+
+    .gcClosedHead .small{
+      color: rgba(255,255,255,0.74) !important;
+      margin-top:4px;
+      display:block;
+    }
+
+    .gcClosedBody{
+      padding:24px 26px 26px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+    }
+
+    .gcFieldBlock{
+      margin-top:14px;
+    }
+
+    .gcHelpText{
+      margin-top:6px;
+    }
+
+    .gcShiftSelector{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top: 8px;
+    }
+
+    .gcShiftBtn{
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-radius:18px;
+      min-height:78px;
+      display:flex;
+      align-items:center;
+      justify-content:flex-start;
+      gap:12px;
+      padding:16px;
+      cursor:pointer;
+      transition: all .14s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    .gcShiftBtn:hover{
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.16);
+      transform: translateY(-1px);
+    }
+
+    .gcShiftBtn.active{
+      border-color: rgba(225,29,72,0.45);
+      background: rgba(225,29,72,0.10);
+      box-shadow:
+        0 0 0 1px rgba(225,29,72,0.12) inset,
+        0 12px 28px rgba(225,29,72,0.08);
+    }
+
+    .gcShiftIcon{
+      font-size:20px;
+      width:28px;
+      text-align:center;
+      flex:0 0 auto;
+    }
+
+    .gcShiftMain{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-start;
+      line-height:1.15;
+    }
+
+    .gcShiftTitle{
+      font-weight:900;
+      color: rgba(255,255,255,0.96);
+    }
+
+    .gcShiftSub{
+      font-size:12px;
+      color: var(--muted);
+      margin-top:4px;
+    }
+
+    .gcClosedActions{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top:18px;
+    }
+
+    .gcPrimaryBtn{
+      min-height: 48px;
+      border-radius: 16px;
+      box-shadow:
+        0 14px 30px rgba(225,29,72,0.22),
+        inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    @media (max-width: 1200px){
+      .dashboardGrid{
+        grid-template-columns: 1fr;
+      }
+
+      .dashboardAside{
+        position: relative;
+        top: auto;
+      }
+    }
+
+    @media (max-width: 900px){
+      .gcPageTop{
+        flex-direction:column;
+        align-items:stretch;
+      }
+
+      .dashHeroStats{
+        grid-template-columns:1fr;
+      }
+
+      .dashBottomGrid{
+        grid-template-columns:1fr;
+      }
+
+      .gcShiftSelector{
+        grid-template-columns:1fr;
+      }
+
+      .gcHistoryHead{
+        flex-direction:column;
+        align-items:stretch;
+      }
+
+      .gcChartToolbar{
+        width:100%;
+      }
+
+      .gcChartSelect{
+        width:100%;
+        min-width:0;
+      }
+
+      .gcHistoryItem{
+        flex-direction:column;
+        align-items:stretch;
+      }
+
+      .gcHistoryItemRight{
+        text-align:left;
+      }
+    }
+
+    @media (max-width: 640px){
+      .dashCard,
+      .dashCardHero{
+        padding:16px;
+        border-radius:22px;
+      }
+
+      .gcClosedBody{
+        padding:18px;
+      }
+
+      .gcClosedHead{
+        padding:20px 18px 18px;
+      }
+
+      .gcPageTop .hgroup h1{
+        font-size:24px;
+      }
+
+      .dashStatValue{
+        font-size:26px;
+      }
+
+      #gcWeeklyChart{
+        height:280px;
+      }
+    }
+  </style>
 </head>
 <body>
 
   <div id="app"></div>
 
-  <!-- 1) Layout -->
+  <script src="js/app.js"></script>
   <script src="js/layout.js"></script>
 
-  <!-- 2) Boot de página (SIN DOMContentLoaded) -->
   <script>
-    (function bootCaja() {
-      // Asegura que layout.js ya cargó
-      if (typeof renderLayout !== 'function') {
-        console.error('renderLayout no existe. Revisar carga de js/layout.js');
-        return;
-      }
-
-      // 1) Render layout
-      renderLayout({
+    (function bootGestionCaja() {
+      window.renderLayout({
         containerId: 'app',
         active: 'caja',
-        title: 'Resumen de Caja',
-        subtitle: 'Ventas, medios de pago y egresos'
+        title: 'Gestión de Caja',
+        subtitle: 'Apertura, cierre y control por turno'
       });
 
-      // 2) Inyectar HTML real
       const page = document.getElementById('pageContent');
-      if (!page) {
-        console.error('No existe #pageContent (layout no lo creó).');
-        return;
-      }
+      if (!page) return;
 
       page.innerHTML = `
-        <div class="container">
+        <div class="container cajaGestionPage">
 
-          <!-- Header -->
-          <div class="header">
+          <div class="gcPageTop">
             <div class="hgroup">
-              <h1>Resumen de Caja</h1>
-              <p id="turnoInfo">Cargando turno...</p>
-            </div>
-            <button class="btn" id="btnVolver" type="button">Volver</button>
-          </div>
-
-          <!-- Datos del turno -->
-          <div class="grid" style="grid-template-columns:1fr 1fr; margin-bottom:20px;">
-            <div class="card">
-              <h2>Turno</h2>
-              <div class="line"><span>Tipo</span><span id="turnoTipo">–</span></div>
-              <div class="line"><span>Apertura</span><span id="turnoApertura">–</span></div>
-              <div class="line"><span>Monto inicial</span><span id="turnoInicial">–</span></div>
+              <h1>Gestión de Caja</h1>
+              <p id="gcEstadoGeneral">Cargando estado de caja...</p>
             </div>
 
-            <div class="card">
-              <h2>Totales por medio de pago</h2>
-              <div id="totalesPagos">
-                <div class="small">Cargando...</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Ventas -->
-          <div class="card">
-            <h2>Ventas del turno</h2>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>Fecha</th>
-                  <th>Cliente</th>
-                  <th style="text-align:right;">Total</th>
-                </tr>
-              </thead>
-              <tbody id="tablaVentas">
-                <tr>
-                  <td colspan="3" class="small">Cargando ventas...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- EGRESOS -->
-          <div class="card" style="margin-top:14px;">
-            <h2>Egresos del turno</h2>
-
-            <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px; margin-top:10px;">
-              <div>
-                <label class="small" for="egresoMonto">Monto</label>
-                <input id="egresoMonto" class="input" type="number" min="1" step="0.01" placeholder="Ej: 5000" />
+            <div class="gcPageTopRight">
+              <div class="gcPageBadge">
+                <span class="gcPageBadgeDot"></span>
+                Dashboard de caja
               </div>
 
-              <div>
-                <label class="small" for="egresoMotivo">Motivo</label>
-                <input id="egresoMotivo" class="input" type="text" placeholder="Ej: Compra insumos / Flete" />
-              </div>
-            </div>
+              <button class="btn btn-primary" id="btnCerrarCaja" type="button" style="display:none;">Cerrar Caja</button>
 
-            <div style="display:flex; gap:10px; align-items:center; margin-top:12px;">
-              <button class="btn" id="btnRegistrarEgreso" type="button">Registrar egreso</button>
-              <div class="small" id="egresoMsg"></div>
-            </div>
-
-            <div style="margin-top:14px;">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Motivo</th>
-                    <th style="text-align:right;">Monto</th>
-                  </tr>
-                </thead>
-                <tbody id="tablaEgresos">
-                  <tr><td colspan="3" class="small">Cargando egresos...</td></tr>
-                </tbody>
-              </table>
+              <button class="btn" id="btnVolver" type="button">Volver</button>
             </div>
           </div>
 
+          <!-- =========================================================
+               ESTADO: CAJA CERRADA
+          ========================================================== -->
+          <section id="gcSeccionCerrada" style="display:none;">
+            <div class="gcClosedWrap">
+              <div class="card gcClosedCard">
+                <div class="gcClosedHead">
+                  <div class="gcClosedIcon">👜</div>
+                  <div>
+                    <h2 class="gcClosedTitle">Caja Cerrada</h2>
+                    <div class="small">No hay turno activo. Abrí una nueva jornada para comenzar a registrar ventas.</div>
+                  </div>
+                </div>
+
+                <div class="gcClosedBody">
+                  <div class="gcFieldBlock">
+                    <label class="small">Seleccionar turno</label>
+
+                    <div class="gcShiftSelector" id="turnoPills">
+                      <button class="gcShiftBtn active" data-tipo="MAÑANA" type="button">
+                        <span class="gcShiftIcon">☀️</span>
+                        <span class="gcShiftMain">
+                          <span class="gcShiftTitle">Mañana</span>
+                          <span class="gcShiftSub">6:00 - 14:00</span>
+                        </span>
+                      </button>
+
+                      <button class="gcShiftBtn" data-tipo="TARDE" type="button">
+                        <span class="gcShiftIcon">🌙</span>
+                        <span class="gcShiftMain">
+                          <span class="gcShiftTitle">Tarde</span>
+                          <span class="gcShiftSub">14:00 - 22:00</span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="gcFieldBlock">
+                    <label class="small" for="montoInicial">Fondo de caja inicial</label>
+                    <input class="input" id="montoInicial" type="number" min="0" step="0.01" placeholder="$ 0.00">
+                    <div class="small gcHelpText">Billete y monedas con las que iniciás el turno.</div>
+                  </div>
+
+                  <div class="gcFieldBlock">
+                    <label class="small" for="notasApertura">Notas de apertura (opcional)</label>
+                    <textarea class="input" id="notasApertura" placeholder="Observaciones al abrir la caja..."></textarea>
+                  </div>
+
+                  <div class="gcClosedActions">
+                    <button class="cta gcPrimaryBtn" id="btnAbrirCaja" type="button">Abrir Caja</button>
+                    <div class="notice" id="msg"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =========================================================
+               ESTADO: CAJA ABIERTA
+          ========================================================== -->
+          <section id="gcSeccionAbierta" style="display:none;">
+            <div class="dashboardGrid">
+
+              <!-- COLUMNA PRINCIPAL -->
+              <div class="dashboardMain">
+
+                <!-- HERO / RESUMEN TURNO -->
+                <div class="dashCard dashCardHero">
+                  <div class="dashHeroLeft">
+                    <div class="gcTurnoActivoIcon" id="gcTurnoIcon">🌙</div>
+
+                    <div class="gcTurnoActivoInfo">
+                      <div class="gcTurnoActivoTop">
+                        <h2 id="gcTurnoTitulo">Turno</h2>
+                        <span class="gcStatusBadge gcOpen">Abierta</span>
+                      </div>
+
+                      <div class="gcTurnoActivoMeta">
+                        <span id="turnoAperturaMeta">Apertura: -</span>
+                        <span>·</span>
+                        <span id="turnoInicialMeta">Fondo: $0,00</span>
+                      </div>
+
+                      <div class="small" id="gcTurnoUsuario">Turno activo</div>
+                    </div>
+                  </div>
+
+                  <div class="dashHeroStats">
+                    <div class="dashStat">
+                      <div class="dashStatLabel">Tickets del turno</div>
+                      <div class="dashStatValue"><span id="gcCantidadVentas">0</span></div>
+                    </div>
+
+                    <div class="dashStat">
+                      <div class="dashStatLabel">Total vendido</div>
+                      <div class="dashStatValue" id="gcTotalTurno">$0,00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- PANEL CHART REAL -->
+                <div class="dashCard dashCardChart">
+                  <div class="gcHistoryHead" style="margin-bottom:18px;">
+                    <div>
+                      <div class="gcSectionTitle">Rendimiento del período</div>
+                      <div class="small" id="gcChartSummary">Últimos 7 días</div>
+                    </div>
+
+                    <div class="gcChartToolbar">
+                      <select id="gcChartPeriod" class="gcChartSelect">
+                        <option value="7">Últimos 7 días</option>
+                        <option value="30">Últimos 30 días</option>
+                      </select>
+
+                      <select id="gcChartMetric" class="gcChartSelect">
+                        <option value="total">Total vendido</option>
+                        <option value="tickets">Tickets</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="gcFakeChart gcWeeklyChartWrap" id="gcWeeklyChartWrap">
+                    <svg id="gcWeeklyChart" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <div id="gcChartTooltip" class="gcChartTooltip"></div>
+                  </div>
+
+                  <div class="gcFakeChartLegend" id="gcWeeklyChartLegend">
+                    <span><i class="gcLegendDot gcLegendDotGreen"></i> Turno mañana</span>
+                    <span><i class="gcLegendDot gcLegendDotBlue"></i> Turno tarde</span>
+                  </div>
+                </div>
+
+                <!-- ZONA INFERIOR -->
+                <div class="dashBottomGrid">
+
+                  <div class="dashCard">
+                    <div class="gcSectionTitle">Gastos del Turno</div>
+
+                    <div class="gcFieldBlock" style="margin-top:14px;">
+                      <label class="small" for="egresoMonto">Monto</label>
+                      <input id="egresoMonto" class="input" type="number" min="1" step="0.01" placeholder="Ej: 5000">
+                    </div>
+
+                    <div class="gcFieldBlock" style="margin-top:12px;">
+                      <label class="small" for="egresoMotivo">Motivo</label>
+                      <input id="egresoMotivo" class="input" type="text" placeholder="Ej: Compra insumos / Flete">
+                    </div>
+
+                    <div class="gcClosedActions" style="margin-top:14px;">
+                      <button class="btn" id="btnRegistrarEgreso" type="button">Registrar egreso</button>
+                      <div class="small" id="egresoMsg"></div>
+                    </div>
+
+                    <div id="gcListaEgresos" class="gcSimpleList" style="margin-top:16px;">
+                      <div class="small">Cargando egresos...</div>
+                    </div>
+                  </div>
+
+                  <div class="dashCard gcExpectedCard">
+                    <div class="gcSectionTitle">Efectivo Esperado en Caja</div>
+
+                    <div class="gcExpectedRows" style="margin-top:16px;">
+                      <div class="gcExpectedRow">
+                        <span>Fondo inicial</span>
+                        <strong id="gcExpInicial">$0,00</strong>
+                      </div>
+
+                      <div class="gcExpectedRow gcExpectedPositive">
+                        <span>+ Ventas en efectivo</span>
+                        <strong id="gcExpVentasEfectivo">+$0,00</strong>
+                      </div>
+
+                      <div class="gcExpectedRow gcExpectedNegative">
+                        <span>- Gastos en efectivo</span>
+                        <strong id="gcExpGastos">-$0,00</strong>
+                      </div>
+                    </div>
+
+                    <div class="gcExpectedDivider"></div>
+
+                    <div class="gcExpectedTotal">
+                      <span>Total esperado</span>
+                      <strong id="gcEfectivoEsperado">$0,00</strong>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- PANEL DERECHO -->
+              <aside class="dashboardAside">
+
+                <div class="dashCard">
+                  <div class="gcHistoryHead" style="margin-bottom:16px;">
+                    <div class="gcSectionTitle">Totales por medio</div>
+                    <div class="small">Resumen actual</div>
+                  </div>
+
+                  <div class="gcMediosGrid gcMediosGridAside" id="gcMediosGrid">
+                    <div class="small">Cargando...</div>
+                  </div>
+                </div>
+
+                <div class="dashCard">
+                  <div class="gcHistoryHead">
+                    <div class="gcSectionTitle">Historial de Turnos</div>
+                    <div class="small" id="gcHistCount">0 registros</div>
+                  </div>
+
+                  <div id="gcHistorialList" class="gcHistoryList">
+                    <div class="small">Cargando historial...</div>
+                  </div>
+                </div>
+
+              </aside>
+            </div>
+          </section>
+
+          <div class="notice" id="msg" style="display:none;"></div>
         </div>
       `;
 
-      // 3) Cargar caja.js DESPUÉS del HTML real
-      const script = document.createElement('script');
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
 
-      // IMPORTANTE: tu caja.js está en /frontend/caja.js (raíz), NO en /frontend/js/
-      script.src = './caja.js';
+          const s = document.createElement('script');
+          if (id) s.id = id;
 
-      script.onload = () => {
-        if (typeof window.initCaja === 'function') {
-          window.initCaja();
-        } else {
-          console.error('initCaja no existe en ./caja.js');
-        }
-      };
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
 
-      script.onerror = () => {
-        console.error('No se pudo cargar ./caja.js. Revisar ruta/nombre.');
-      };
+          document.body.appendChild(s);
+        });
+      }
 
-      document.body.appendChild(script);
+      loadScriptOnce('./caja.js', 'cajaJS')
+        .then(() => {
+          if (typeof window.initCaja === 'function') {
+            window.initCaja();
+          } else {
+            console.error('initCaja no existe en ./caja.js');
+          }
+        })
+        .catch((e) => {
+          console.error(e);
+          console.error('No se pudo cargar ./caja.js. Revisar ruta/nombre.');
+        });
     })();
   </script>
 

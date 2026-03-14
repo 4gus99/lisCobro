@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lis Sedería – Nuevo Pedido Señado</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Core primero (Bridge / helpers globales) -->
+  <script src="js/app.js"></script>
+
+  <!-- Layout después -->
+  <script src="js/layout.js"></script>
+
+  <script>
+    (function bootNuevoPedidoSenado() {
+
+      if (typeof window.renderLayout !== 'function') {
+        console.error('[nuevo-pedido-senado] renderLayout no está disponible. ¿Cargó js/layout.js?');
+        return;
+      }
+
+      window.renderLayout({
+        containerId: 'app',
+        active: 'pedidos',
+        title: 'Nuevo Pedido Señado',
+        subtitle: 'Registrar pedido con seña anticipada'
+      });
+
+      const host = document.getElementById('pageContent');
+      if (!host) {
+        console.error('[nuevo-pedido-senado] No existe #pageContent. El layout no lo creó.');
+        return;
+      }
+
+      host.innerHTML = `
+        <div id="pedidoSenadoRoot"></div>
+      `;
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+          const s = document.createElement('script');
+          if (id) s.id = id;
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+          document.body.appendChild(s);
+        });
+      }
+
+      loadScriptOnce('./js/nuevo-pedido-senado.js', 'js-nuevo-pedido-senado')
+        .then(() => {
+          if (typeof window.initNuevoPedidoSenado === 'function') {
+            window.initNuevoPedidoSenado();
+          } else {
+            console.error('initNuevoPedidoSenado() no existe');
+          }
+        })
+        .catch((e) => console.error(e));
+
+    })();
+  </script>
+</body>
+</html>

@@ -1,6 +1,9 @@
 // backend/controllers/clientes.controller.js
 const db = require('../database');
 
+// Contrato actual: si DB no tiene "tipo", devolvemos default fijo
+const DEFAULT_TIPO = 'CONSUMIDOR_FINAL';
+
 // ===============================
 // GET /api/clientes
 // ===============================
@@ -8,7 +11,6 @@ function listClientes(req, res) {
   db.all(
     `SELECT 
        id, nombre, telefono, dni, email, notas,
-       COALESCE(tipo,'CONSUMIDOR_FINAL') AS tipo,
        created_at, updated_at
      FROM clientes
      ORDER BY nombre COLLATE NOCASE`,
@@ -17,7 +19,14 @@ function listClientes(req, res) {
       if (err) {
         return res.status(500).json({ error: 'Error al listar clientes', detail: err.message });
       }
-      res.json(rows);
+
+      // Mantenemos contrato: incluir "tipo"
+      const out = (rows || []).map(r => ({
+        ...r,
+        tipo: DEFAULT_TIPO
+      }));
+
+      res.json(out);
     }
   );
 }
@@ -28,14 +37,13 @@ function listClientes(req, res) {
 function getClienteById(req, res) {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'ID inválido' });
   }
 
   db.get(
     `SELECT 
        id, nombre, telefono, dni, email, notas,
-       COALESCE(tipo,'CONSUMIDOR_FINAL') AS tipo,
        created_at, updated_at
      FROM clientes
      WHERE id = ?`,
@@ -47,7 +55,11 @@ function getClienteById(req, res) {
       if (!row) {
         return res.status(404).json({ error: 'Cliente no encontrado' });
       }
-      res.json(row);
+
+      res.json({
+        ...row,
+        tipo: DEFAULT_TIPO
+      });
     }
   );
 }
@@ -56,30 +68,27 @@ function getClienteById(req, res) {
 // POST /api/clientes
 // ===============================
 function createCliente(req, res) {
-  const { nombre, telefono, dni, email, notas, tipo } = req.body;
+  const { nombre, telefono, dni, email, notas } = req.body;
 
   if (!nombre || String(nombre).trim() === '') {
     return res.status(400).json({ error: 'El nombre es obligatorio' });
   }
 
-  const tipoFinal = tipo?.trim() || 'CONSUMIDOR_FINAL';
-
   db.run(
-    `INSERT INTO clientes (nombre, telefono, dni, email, notas, tipo)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO clientes (nombre, telefono, dni, email, notas)
+     VALUES (?, ?, ?, ?, ?)`,
     [
-      nombre.trim(),
+      String(nombre).trim(),
       telefono ?? null,
       dni ?? null,
       email ?? null,
-      notas ?? null,
-      tipoFinal
+      notas ?? null
     ],
     function (err) {
       if (err) {
         return res.status(500).json({ error: 'Error al crear cliente', detail: err.message });
       }
-      res.status(201).json({ id: this.lastID });
+      res.status(201).json({ id: this.lastID, tipo: DEFAULT_TIPO });
     }
   );
 }
@@ -89,29 +98,26 @@ function createCliente(req, res) {
 // ===============================
 function updateCliente(req, res) {
   const id = Number(req.params.id);
-  const { nombre, telefono, dni, email, notas, tipo } = req.body;
+  const { nombre, telefono, dni, email, notas } = req.body;
 
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'ID inválido' });
   }
 
-  if (!nombre || nombre.trim() === '') {
+  if (!nombre || String(nombre).trim() === '') {
     return res.status(400).json({ error: 'El nombre es obligatorio' });
   }
 
-  const tipoFinal = tipo?.trim() || 'CONSUMIDOR_FINAL';
-
   db.run(
     `UPDATE clientes
-     SET nombre = ?, telefono = ?, dni = ?, email = ?, notas = ?, tipo = ?, updated_at = CURRENT_TIMESTAMP
+     SET nombre = ?, telefono = ?, dni = ?, email = ?, notas = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`,
     [
-      nombre.trim(),
+      String(nombre).trim(),
       telefono ?? null,
       dni ?? null,
       email ?? null,
       notas ?? null,
-      tipoFinal,
       id
     ],
     function (err) {
@@ -121,7 +127,7 @@ function updateCliente(req, res) {
       if (this.changes === 0) {
         return res.status(404).json({ error: 'Cliente no encontrado' });
       }
-      res.json({ ok: true });
+      res.json({ ok: true, tipo: DEFAULT_TIPO });
     }
   );
 }
@@ -132,7 +138,7 @@ function updateCliente(req, res) {
 function deleteCliente(req, res) {
   const id = Number(req.params.id);
 
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'ID inválido' });
   }
 
@@ -154,4 +160,3 @@ module.exports = {
   updateCliente,
   deleteCliente
 };
-

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Integrations</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <div id="app"></div>
+
+  <!-- Core primero -->
+  <script src="js/app.js"></script>
+
+  <!-- Layout después -->
+  <script src="js/layout.js"></script>
+
+  <script>
+    (function bootIntegrations() {
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+          const s = document.createElement('script');
+          if (id) s.id = id;
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+          document.body.appendChild(s);
+        });
+      }
+
+      renderLayout({
+        containerId: 'app',
+        active: 'integrations',
+        title: 'Integrations',
+        subtitle: 'Conectá LISCOBRO con otros sistemas'
+      });
+
+      const page = document.getElementById('pageContent');
+      if (!page) {
+        console.error('[integrations] No existe #pageContent');
+        return;
+      }
+
+      page.innerHTML = `
+        <div class="container">
+
+          <div class="header">
+            <div class="hgroup">
+              <h1>Webhooks</h1>
+              <p>Eventos automáticos para integrar con otros sistemas</p>
+            </div>
+
+            <!-- FIX: acciones alineadas y juntas -->
+            <div class="headerActions" style="
+              display:flex;
+              align-items:center;
+              justify-content:flex-end;
+              gap:12px;
+              flex-wrap:nowrap;
+              white-space:nowrap;
+            ">
+              <button class="btn" id="btnVerEventosTop" type="button" style="min-height:44px;">
+                Ver eventos
+              </button>
+
+              <button class="cta" id="btnNuevoWebhook" type="button" style="min-height:44px;">
+                <span class="ico">➕</span>
+                Nuevo Webhook
+              </button>
+            </div>
+          </div>
+
+          <div class="dashStats">
+            <div class="statCard card">
+              <div class="statLabel">Webhooks activos</div>
+              <div class="statValue" id="statActivos">—</div>
+              <div class="statSub" id="statActivosHint">—</div>
+            </div>
+
+            <div class="statCard card">
+              <div class="statLabel">Último envío</div>
+              <div class="statValue" id="statUltimo">—</div>
+              <div class="statSub" id="statUltimoHint">—</div>
+            </div>
+
+            <div class="statCard card">
+              <div class="statLabel">Fallos (7 días)</div>
+              <div class="statValue" id="statFallos">—</div>
+              <div class="statSub" id="statFallosHint">—</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <h2>Webhooks configurados</h2>
+
+            <div id="webhooksEmpty" class="emptybox" style="margin-top:12px;">
+              No hay webhooks configurados todavía.
+            </div>
+
+            <table class="table" id="webhooksTable" style="display:none; margin-top:10px;">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>URL</th>
+                  <th>Eventos</th>
+                  <th>Estado</th>
+                  <th style="text-align:right;">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="webhooksTbody"></tbody>
+            </table>
+          </div>
+
+        </div>
+      `;
+
+      // Módulo integrations
+      loadScriptOnce('./js/integrations-webhooks.js', 'integrationsJS')
+        .then(() => {
+          if (typeof window.initIntegrationsWebhooks === 'function') {
+            window.initIntegrationsWebhooks();
+          }
+          if (typeof window.renderEventosWebhooks === 'function') {
+            window.renderEventosWebhooks();
+          }
+        })
+        .catch(console.error);
+
+    })();
+  </script>
+
+</body>
+</html>

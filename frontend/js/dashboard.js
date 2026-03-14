@@ -10,25 +10,96 @@
 (function () {
   let __inited = false;
 
-  const API = 'http://localhost:3000/api';
+  // ===============================
+  // Bridge a App (helpers globales)
+  // - Si App existe, lo usa (timeout + errores normalizados)
+  // - Si no existe, fallback local
+  // ===============================
+  const __App = window.App || {};
+  const API = __App.API_BASE || 'http://localhost:3000/api';
   const $ = (id) => document.getElementById(id);
 
-  function money(n) {
-    const num = Number(n || 0);
-    return num.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+  async function apiJSON(pathOrUrl, options = {}) {
+    if (typeof __App.fetchJSON === 'function') {
+      return __App.fetchJSON(pathOrUrl, options);
+    }
 
-  async function fetchJSON(url, options = {}) {
-    const res = await fetch(url, options);
+    const url = String(pathOrUrl).startsWith('http')
+      ? String(pathOrUrl)
+      : (String(pathOrUrl).startsWith('/api')
+        ? String(pathOrUrl)
+        : (API + (String(pathOrUrl).startsWith('/') ? '' : '/') + String(pathOrUrl))
+      );
+
+    const res = await fetch(url, {
+      headers: { 'Accept': 'application/json', ...(options.headers || {}) },
+      ...options
+    });
+
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     const isJson = ct.includes('application/json');
 
     if (!res.ok) {
       const body = isJson ? await res.json().catch(() => ({})) : await res.text().catch(() => '');
-      const msg = body?.error || body?.message || (typeof body === 'string' ? body : '') || `HTTP ${res.status}`;
+      const msg =
+        body?.error ||
+        body?.message ||
+        (typeof body === 'string' ? body : '') ||
+        `HTTP ${res.status}`;
       throw new Error(msg);
     }
+
     return isJson ? res.json() : res.text();
+  }
+
+  function esc(s) {
+    if (typeof __App.escapeHtml === 'function') return __App.escapeHtml(s);
+    return String(s || '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  // ===============================
+  // Pesos enteros (SIN decimales)
+  // ===============================
+  function money(n) {
+    const num = Number(n || 0);
+    return num.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function parseMoneyInput(raw) {
+    const s = String(raw ?? '').trim();
+    if (!s) return 0;
+
+    let x = s.replace(/\s+/g, '');
+
+    if (x.includes(',')) {
+      x = x.replace(/\./g, '').replace(',', '.');
+    }
+
+    const dots = (x.match(/\./g) || []).length;
+    if (dots > 1) x = x.replace(/\./g, '');
+
+    x = x.replace(/[^0-9.\-]/g, '');
+
+    const n = Number(x);
+    if (!Number.isFinite(n)) return 0;
+
+    return Math.max(0, Math.round(n));
+  }
+
+  function caretToEnd(inputEl) {
+    if (!inputEl) return;
+    const v = String(inputEl.value ?? '');
+    const len = v.length;
+    try {
+      inputEl.setSelectionRange(len, len);
+    } catch (_) {
+      // no-op
+    }
   }
 
   function setDashMsg(text, type = 'info') {
@@ -37,15 +108,6 @@
     el.textContent = text || '';
     el.style.display = text ? 'block' : 'none';
     el.className = `notice ${type}`.trim();
-  }
-
-  function escapeHtml(s) {
-    return String(s || '')
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#039;');
   }
 
   function normalizeMetodo(m) {
@@ -67,8 +129,8 @@
   let editorOpenVentaId = null;
 
   // Filtro
-  let filtroMedio = 'TODOS'; // TODOS | EFECTIVO | ... | QR | MIXTO
-  const pagosCache = new Map(); // ventaId(number) -> array pagos
+  let filtroMedio = 'TODOS';
+  const pagosCache = new Map();
 
   // -------------------------
   // Stats
@@ -85,7 +147,7 @@
 
     (async () => {
       try {
-        const t = await fetchJSON(`${API}/caja/turno-abierto`).catch(() => null);
+        const t = await apiJSON(`${API}/caja/turno-abierto`).catch(() => null);
         if (t) {
           if (statCaja) statCaja.textContent = 'ABIERTA';
           if (statCajaSub) statCajaSub.textContent = 'Hay un turno en curso.';
@@ -107,7 +169,7 @@
 
     const ventasHoy = ventas.filter(v => String(v.fecha || '').startsWith(hoy));
     const cant = ventasHoy.length;
-    const total = ventasHoy.reduce((acc, v) => acc + Number(v.total || 0), 0);
+    const total = ventasHoy.reduce((acc, v) => acc + parseMoneyInput(v.total || 0), 0);
 
     if (statVentasHoy) statVentasHoy.textContent = String(cant);
     if (statVentasHoySub) statVentasHoySub.textContent = cant === 1 ? 'venta registrada' : 'ventas registradas';
@@ -140,7 +202,7 @@
 
     if (pagosCache.has(id)) return pagosCache.get(id) || [];
 
-    const pagos = await fetchJSON(`${API}/ventas/${id}/pagos`).catch(() => []);
+    const pagos = await apiJSON(`${API}/ventas/${id}/pagos`).catch(() => []);
     const arr = Array.isArray(pagos) ? pagos : [];
     pagosCache.set(id, arr);
     return arr;
@@ -152,17 +214,14 @@
 
     const metodo = normalizeMetodo(v.metodo_pago);
 
-    // Filtra MIXTO directo
     if (f === 'MIXTO') return metodo === 'MIXTO';
 
-    // Venta simple
     if (metodo !== 'MIXTO') return metodo === f;
 
-    // Venta MIXTO: mirar pagos reales
     const pagos = await getPagosVenta(v.id);
     return (pagos || []).some(p => {
       const medio = normalizeMetodo(p.medio_pago);
-      const monto = Number(p.monto || 0);
+      const monto = parseMoneyInput(p.monto || 0);
       return monto > 0 && medio === f;
     });
   }
@@ -171,7 +230,7 @@
   // Editor inline
   // -------------------------
   function buildEditorHTML(venta) {
-    const total = Number(venta.total || 0);
+    const total = parseMoneyInput(venta.total || 0);
 
     const pills = MEDIOS.map(m => `
       <button class="pill" type="button" data-medio="${m.key}">
@@ -182,7 +241,10 @@
     const inputs = MEDIOS.map(m => `
       <div style="min-width:0;">
         <div class="small" style="margin-bottom:6px;">${m.label}</div>
-        <input class="input" type="number" step="0.01" min="0"
+        <input class="input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
           data-medio-input="${m.key}"
           value="0"
           placeholder="0"
@@ -206,7 +268,7 @@
 
             <div style="height:10px;"></div>
 
-            <div class="small" style="margin-bottom:6px;">Medios (seleccioná 1 o más)</div>
+            <div class="small" style="margin-bottom:6px;">Medios (podés escribir directo sin activar nada)</div>
             <div class="pillbar" data-editor-pills="${venta.id}">
               ${pills}
             </div>
@@ -221,7 +283,7 @@
 
             <div class="row" style="justify-content:space-between;">
               <div class="small">Pagado</div>
-              <div style="font-weight:900;" data-pagado="${venta.id}">$0,00</div>
+              <div style="font-weight:900;" data-pagado="${venta.id}">$0</div>
             </div>
             <div class="row" style="justify-content:space-between;">
               <div class="small">Restante</div>
@@ -268,37 +330,33 @@
     return { row, inputs, pills };
   }
 
-  function smartActivateMedio(ventaId, nuevoMedio) {
-    const ui = getEditorInputs(ventaId);
-    if (!ui) return;
-
-    const inputs = ui.inputs;
-
-    const activos = Object.entries(inputs)
-      .filter(([, input]) => Number(input.value) > 0);
-
-    if (activos.length === 1) {
-      const [medioAnterior, inputAnterior] = activos[0];
-      const monto = Number(inputAnterior.value || 0);
-
-      if (medioAnterior !== nuevoMedio) {
-        inputAnterior.value = '0';
-        if (inputs[nuevoMedio]) inputs[nuevoMedio].value = String(monto);
-      }
-    }
-  }
-
   function sumEditor(ventaId) {
     const ui = getEditorInputs(ventaId);
     if (!ui) return 0;
     let s = 0;
-    for (const inp of Object.values(ui.inputs)) s += Number(inp.value || 0);
+    for (const inp of Object.values(ui.inputs)) s += parseMoneyInput(inp.value);
     return s;
+  }
+
+  function syncPillsFromInputs(ventaId) {
+    const ui = getEditorInputs(ventaId);
+    if (!ui) return;
+
+    for (const m of MEDIOS) {
+      const inp = ui.inputs[m.key];
+      const pill = ui.pills.find(b => b.getAttribute('data-medio') === m.key);
+      if (!inp || !pill) continue;
+
+      const val = parseMoneyInput(inp.value);
+      if (val > 0) pill.classList.add('active');
+      else pill.classList.remove('active');
+    }
   }
 
   function renderEditorResumen(venta) {
     const ventaId = venta.id;
-    const total = Number(venta.total || 0);
+
+    const total = parseMoneyInput(venta.total || 0);
     const pagado = sumEditor(ventaId);
     const restante = Math.max(0, total - pagado);
 
@@ -307,34 +365,8 @@
     if (p) p.textContent = `$${money(pagado)}`;
     if (r) r.textContent = `$${money(restante)}`;
 
-    const diff = Math.abs(total - pagado);
-    if (diff < 0.01) setEditorMsg(ventaId, 'OK: la suma coincide con el total.', 'ok');
+    if (pagado === total) setEditorMsg(ventaId, 'OK: la suma coincide con el total.', 'ok');
     else setEditorMsg(ventaId, 'La suma debe coincidir con el total para guardar.', 'error');
-  }
-
-  function updateEditorTotals(ventaId) {
-    const v = ventas.find(x => Number(x.id) === Number(ventaId));
-    if (!v) return;
-    renderEditorResumen(v);
-  }
-
-  function setPillActiveState(ventaId, medio, active) {
-    const ui = getEditorInputs(ventaId);
-    if (!ui) return;
-
-    const pill = ui.pills.find(b => b.getAttribute('data-medio') === medio);
-    const input = ui.inputs[medio];
-    if (!pill || !input) return;
-
-    if (active) {
-      pill.classList.add('active');
-      input.disabled = false;
-      if (input.value === '') input.value = '0';
-    } else {
-      pill.classList.remove('active');
-      input.value = '0';
-      input.disabled = true;
-    }
   }
 
   function getPagosPayloadFromEditor(ventaId) {
@@ -345,8 +377,9 @@
     for (const m of MEDIOS) {
       const inp = ui.inputs[m.key];
       if (!inp) continue;
-      const monto = Number(inp.value || 0);
-      if (monto > 0) arr.push({ medio_pago: m.key, monto: Number(monto.toFixed(2)) });
+
+      const monto = parseMoneyInput(inp.value);
+      if (monto > 0) arr.push({ medio_pago: m.key, monto });
     }
     return arr;
   }
@@ -371,36 +404,33 @@
     try {
       setEditorMsg(venta.id, 'Cargando pagos...', 'info');
 
-      const pagos = await fetchJSON(`${API}/ventas/${venta.id}/pagos`);
+      const pagos = await apiJSON(`${API}/ventas/${venta.id}/pagos`);
       pagosCache.set(Number(venta.id), Array.isArray(pagos) ? pagos : []);
 
       const ui = getEditorInputs(venta.id);
       if (!ui) return;
 
-      for (const m of MEDIOS) setPillActiveState(venta.id, m.key, false);
+      for (const m of MEDIOS) {
+        if (ui.inputs[m.key]) ui.inputs[m.key].value = '0';
+      }
 
       for (const p of (pagos || [])) {
         const medio = normalizeMetodo(p.medio_pago);
-        const monto = Number(p.monto || 0);
-        if (ui.inputs[medio]) {
-          setPillActiveState(venta.id, medio, true);
-          ui.inputs[medio].value = String(monto);
-        }
+        const monto = parseMoneyInput(p.monto || 0);
+        if (ui.inputs[medio]) ui.inputs[medio].value = String(monto);
       }
 
       const suma = sumEditor(venta.id);
       if (suma <= 0) {
         const metodo = normalizeMetodo(venta.metodo_pago);
         const medioDefault = MEDIOS.some(x => x.key === metodo) ? metodo : 'EFECTIVO';
-        setPillActiveState(venta.id, medioDefault, true);
-
-        const ui3 = getEditorInputs(venta.id);
-        if (ui3?.inputs?.[medioDefault]) ui3.inputs[medioDefault].value = String(Number(venta.total || 0));
+        if (ui.inputs[medioDefault]) ui.inputs[medioDefault].value = String(parseMoneyInput(venta.total || 0));
       }
 
       bindEditorUI(venta);
 
       setEditorMsg(venta.id, '', 'info');
+      syncPillsFromInputs(venta.id);
       renderEditorResumen(venta);
     } catch (e) {
       setEditorMsg(venta.id, `No pude cargar pagos: ${e.message}`, 'error');
@@ -413,6 +443,31 @@
     if (editorOpenVentaId === ventaId) editorOpenVentaId = null;
   }
 
+  function smartActivateMedio(ventaId, nuevoMedio, venta) {
+    const ui = getEditorInputs(ventaId);
+    if (!ui) return;
+
+    const total = parseMoneyInput(venta.total || 0);
+
+    for (const pill of ui.pills) pill.classList.remove('active');
+
+    for (const m of MEDIOS) {
+      if (ui.inputs[m.key]) ui.inputs[m.key].value = '0';
+    }
+
+    if (ui.inputs[nuevoMedio]) {
+      ui.inputs[nuevoMedio].value = String(total);
+      ui.inputs[nuevoMedio].focus();
+      caretToEnd(ui.inputs[nuevoMedio]);
+    }
+
+    const pillNuevo = ui.pills.find(b => b.getAttribute('data-medio') === nuevoMedio);
+    if (pillNuevo) pillNuevo.classList.add('active');
+
+    syncPillsFromInputs(ventaId);
+    renderEditorResumen(venta);
+  }
+
   function bindEditorUI(venta) {
     const ventaId = venta.id;
     const ui = getEditorInputs(ventaId);
@@ -421,23 +476,47 @@
     ui.pills.forEach(pill => {
       pill.onclick = () => {
         const medioKey = pill.getAttribute('data-medio');
-        const isActive = pill.classList.contains('active');
+        const inp = ui.inputs[medioKey];
+        if (!inp) return;
+
+        const isActive = parseMoneyInput(inp.value) > 0;
 
         if (!isActive) {
-          setPillActiveState(ventaId, medioKey, true);
-          smartActivateMedio(ventaId, medioKey);
+          smartActivateMedio(ventaId, medioKey, venta);
         } else {
-          setPillActiveState(ventaId, medioKey, false);
-          const ui2 = getEditorInputs(ventaId);
-          if (ui2?.inputs?.[medioKey]) ui2.inputs[medioKey].value = '0';
+          inp.value = '0';
+          syncPillsFromInputs(ventaId);
+          renderEditorResumen(venta);
         }
-
-        updateEditorTotals(ventaId);
       };
     });
 
     for (const inp of Object.values(ui.inputs)) {
-      inp.addEventListener('input', () => renderEditorResumen(venta));
+      inp.addEventListener('focus', () => {
+        const v = String(inp.value ?? '').trim();
+
+        if (v === '0' || parseMoneyInput(v) === 0) {
+          inp.value = '';
+          return;
+        }
+
+        caretToEnd(inp);
+      });
+
+      inp.addEventListener('blur', () => {
+        const v = String(inp.value ?? '').trim();
+
+        if (!v) inp.value = '0';
+        else inp.value = String(parseMoneyInput(v));
+
+        syncPillsFromInputs(ventaId);
+        renderEditorResumen(venta);
+      });
+
+      inp.addEventListener('input', () => {
+        syncPillsFromInputs(ventaId);
+        renderEditorResumen(venta);
+      });
     }
 
     ui.row.addEventListener('click', async (e) => {
@@ -452,28 +531,25 @@
       }
 
       if (action === 'autoEfectivo') {
-        const total = Number(venta.total || 0);
-        const ui2 = getEditorInputs(ventaId);
-        if (!ui2) return;
-
+        const total = parseMoneyInput(venta.total || 0);
         const otros =
-          Number(ui2.inputs.DEBITO?.value || 0) +
-          Number(ui2.inputs.CREDITO?.value || 0) +
-          Number(ui2.inputs.TRANSFERENCIA?.value || 0) +
-          Number(ui2.inputs.QR?.value || 0);
+          parseMoneyInput(ui.inputs.DEBITO?.value || 0) +
+          parseMoneyInput(ui.inputs.CREDITO?.value || 0) +
+          parseMoneyInput(ui.inputs.TRANSFERENCIA?.value || 0) +
+          parseMoneyInput(ui.inputs.QR?.value || 0);
 
-        setPillActiveState(ventaId, 'EFECTIVO', true);
-        ui2.inputs.EFECTIVO.value = String(Math.max(0, total - otros));
+        if (ui.inputs.EFECTIVO) ui.inputs.EFECTIVO.value = String(Math.max(0, total - otros));
 
+        syncPillsFromInputs(ventaId);
         renderEditorResumen(venta);
         return;
       }
 
       if (action === 'guardarPagos') {
-        const total = Number(venta.total || 0);
+        const total = parseMoneyInput(venta.total || 0);
         const pagado = sumEditor(ventaId);
 
-        if (Math.abs(total - pagado) > 0.01) {
+        if (pagado !== total) {
           setEditorMsg(ventaId, 'No se puede guardar: la suma NO coincide con el total.', 'error');
           return;
         }
@@ -487,7 +563,7 @@
         try {
           setEditorMsg(ventaId, 'Guardando...', 'info');
 
-          await fetchJSON(`${API}/ventas/${ventaId}/pagos`, {
+          await apiJSON(`${API}/ventas/${ventaId}/pagos`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pagos: payloadPagos })
@@ -540,18 +616,19 @@
       const metodo = normalizeMetodo(v.metodo_pago);
       const cliente = v.cliente_nombre || 'Consumidor final';
       const hora = String(v.fecha || '').slice(11, 16) || '—';
+      const total = parseMoneyInput(v.total || 0);
 
       return `
         <tr data-venta-row="${v.id}">
-          <td>${hora}</td>
-          <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-            ${escapeHtml(cliente)}
+          <td class="col-hora">${hora}</td>
+          <td class="col-cliente">
+            <span>${esc(cliente)}</span>
           </td>
-          <td style="text-align:right; font-weight:850;">$${money(v.total)}</td>
-          <td style="text-align:right;">
-            <span class="badgeMetodo">${escapeHtml(metodo)}</span>
+          <td class="col-total" style="font-weight:850;">$${money(total)}</td>
+          <td class="col-metodo">
+            <span class="badgeMetodo">${esc(metodo)}</span>
           </td>
-          <td style="text-align:right;">
+          <td class="col-acciones">
             <button class="btn" data-action="editInline" data-id="${v.id}" type="button">
               Editar pago
             </button>
@@ -575,7 +652,7 @@
   async function loadAndRender() {
     setDashMsg('', 'info');
     try {
-      ventas = await fetchJSON(`${API}/ventas`);
+      ventas = await apiJSON(`${API}/ventas`);
       await renderUltimasVentas();
       renderStats();
     } catch (e) {
@@ -591,7 +668,7 @@
 
     $('goNuevaVenta')?.addEventListener('click', async () => {
       try {
-        const abierto = await fetchJSON(`${API}/caja/turno-abierto`).catch(() => null);
+        const abierto = await apiJSON(`${API}/caja/turno-abierto`).catch(() => null);
         window.location.assign(abierto ? './nueva-venta.html' : './abrir-caja.html');
       } catch {
         window.location.assign('./abrir-caja.html');
@@ -600,7 +677,7 @@
 
     $('goCaja')?.addEventListener('click', async () => {
       try {
-        const abierto = await fetchJSON(`${API}/caja/turno-abierto`).catch(() => null);
+        const abierto = await apiJSON(`${API}/caja/turno-abierto`).catch(() => null);
         window.location.assign(abierto ? './caja.html' : './abrir-caja.html');
       } catch {
         window.location.assign('./abrir-caja.html');

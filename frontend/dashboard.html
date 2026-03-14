@@ -10,6 +10,9 @@
 
   <div id="app"></div>
 
+  <!-- Core (C1) — SIEMPRE antes del layout -->
+  <script src="js/app.js"></script>
+
   <!-- Layout -->
   <script src="js/layout.js"></script>
 
@@ -30,8 +33,12 @@
         });
       }
 
-      // Render layout Base44-like
-      renderLayout({
+      if (typeof window.renderLayout !== 'function') {
+        console.error('[dashboard] renderLayout no existe. Revisá js/layout.js');
+        return;
+      }
+
+      window.renderLayout({
         containerId: 'app',
         active: 'dashboard',
         title: 'Panel de Control',
@@ -40,7 +47,7 @@
 
       const page = document.getElementById('pageContent');
       if (!page) {
-        console.error('No existe #pageContent. Revisá layout.js');
+        console.error('[dashboard] No existe #pageContent. Revisá layout.js');
         return;
       }
 
@@ -54,8 +61,26 @@
               <p>Accesos rápidos y estado de la caja</p>
             </div>
 
-            <div class="row" style="gap:12px; align-items:end;">
-              <button class="btn" id="btnRefrescar" type="button">Refrescar</button>
+            <div class="row" style="gap:12px; align-items:end; flex-wrap:wrap;">
+              <button
+                class="cta"
+                id="goNuevaVentaTop"
+                type="button"
+                style="width:auto; min-width:220px; padding:12px 16px; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:10px;"
+              >
+                <span class="ico" aria-hidden="true">➕</span>
+                <span>Nueva Venta</span>
+              </button>
+
+              <button
+                class="btn"
+                id="goNuevoPedidoSenadoTop"
+                type="button"
+                style="width:auto; min-width:260px; padding:12px 16px; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:10px;"
+              >
+                <span class="ico" aria-hidden="true">🕒</span>
+                <span>Nuevo Pedido Señado</span>
+              </button>
             </div>
           </div>
 
@@ -83,8 +108,55 @@
           <!-- GRID -->
           <div class="dashGrid" style="margin-top:14px;">
 
+            <!-- ÚLTIMAS VENTAS -->
+            <div class="card dashPanel ultimasVentasCard">
+
+              <div class="ventasHeader">
+                <div class="ventasHeaderLeft">
+                  <h2 style="margin:0;">Últimas ventas</h2>
+                  <div class="small" style="margin-top:6px;">
+                    Las últimas ventas registradas en el sistema.
+                  </div>
+                </div>
+
+                <div class="ventasHeaderRight">
+                  <select class="input ultimasVentasFiltro" id="filtroMedioPago">
+                    <option value="TODOS">Todos los medios</option>
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="DEBITO">Débito</option>
+                    <option value="CREDITO">Crédito</option>
+                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="QR">QR</option>
+                    <option value="MIXTO">Mixto</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="ultimasVentasBody">
+                <div id="ultimasVentasEmpty" class="small ultimasVentasEmpty" style="display:none;">
+                  No hay ventas para mostrar con el filtro seleccionado.
+                </div>
+
+                <div class="ultimasVentasTableWrap">
+                  <table id="ultimasVentasTabla" class="ultimasVentasTabla" style="display:none;">
+                    <thead>
+                      <tr>
+                        <th class="col-hora">Hora</th>
+                        <th class="col-cliente">Cliente</th>
+                        <th class="col-total">Total</th>
+                        <th class="col-metodo">Método</th>
+                        <th class="col-acciones">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ultimasVentasTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+
             <!-- ACCIONES -->
-            <div class="card">
+            <div class="card dashPanel dashActionsPanel">
               <h2>Acciones rápidas</h2>
 
               <div class="dashQuick">
@@ -107,67 +179,24 @@
               <div class="notice info" id="dashMsg" style="margin-top:12px; display:none;"></div>
             </div>
 
-            <!-- ÚLTIMAS VENTAS -->
-            <div class="card">
-
-              <div>
-                <h2 style="margin:0;">Últimas ventas</h2>
-                <div class="small" style="margin-top:6px;">
-                  Filtrá por medio de pago y editá el medio si hubo un error.
-                </div>
-              </div>
-
-              <!-- FILTRO POR MEDIO (DENTRO DEL MODAL/CARD) -->
-              <div class="row" style="gap:12px; align-items:end; margin-top:12px;">
-                <div style="width:240px;">
-                  <label class="small" for="filtroMedioPago">Filtrar por medio</label>
-                  <select class="input" id="filtroMedioPago">
-                    <option value="TODOS">Todos</option>
-                    <option value="EFECTIVO">Efectivo</option>
-                    <option value="DEBITO">Débito</option>
-                    <option value="CREDITO">Crédito</option>
-                    <option value="TRANSFERENCIA">Transferencia</option>
-                    <option value="QR">QR</option>
-                    <option value="MIXTO">Mixto</option>
-                  </select>
-                </div>
-              </div>
-
-              <div id="ultimasVentasEmpty" class="emptybox" style="margin-top:12px;">
-                Sin datos todavía
-              </div>
-
-              <table class="table" id="ultimasVentasTabla" style="display:none; margin-top:12px;">
-                <thead>
-                  <tr>
-                    <th>Hora</th>
-                    <th>Cliente</th>
-                    <th style="text-align:right;">Total</th>
-                    <th style="text-align:right;">Método</th>
-                    <th style="text-align:right;">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody id="ultimasVentasTbody"></tbody>
-              </table>
-
-            </div>
           </div>
+
         </div>
       `;
 
-      // Cargar JS del dashboard
-      (async function () {
-        try {
-          await loadScriptOnce('./js/dashboard.js', 'dashboardjs');
-          if (typeof window.initDashboard === 'function') {
-            await window.initDashboard();
-          } else {
-            console.error('initDashboard no existe en js/dashboard.js');
-          }
-        } catch (e) {
-          console.error('[boot] Error cargando dashboard:', e.message);
-        }
-      })();
+      loadScriptOnce('./js/dashboard.js', 'dashJS')
+        .then(() => {
+          document.getElementById('goNuevaVentaTop')?.addEventListener('click', () => {
+            document.getElementById('goNuevaVenta')?.click();
+          });
+
+          document.getElementById('goNuevoPedidoSenadoTop')?.addEventListener('click', () => {
+            window.location.assign('./nuevo-pedido-senado.html');
+          });
+
+          if (typeof window.initDashboard === 'function') window.initDashboard();
+        })
+        .catch(err => console.error(err));
 
     })();
   </script>

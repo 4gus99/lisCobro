@@ -11,9 +11,15 @@ function parseIdParam(req, paramName) {
 
 function requireTipoTurno(value) {
   const v = String(value || '').trim().toUpperCase();
-  if (!v || !['TARDE', 'NOCHE'].includes(v)) {
-    return { ok: false, error: 'tipo_turno debe ser TARDE o NOCHE' };
+
+  if (!v) {
+    return { ok: false, error: 'El tipo de turno es obligatorio' };
   }
+
+  if (!['MAÑANA', 'TARDE'].includes(v)) {
+    return { ok: false, error: 'El tipo de turno debe ser MAÑANA o TARDE' };
+  }
+
   return { ok: true, value: v };
 }
 

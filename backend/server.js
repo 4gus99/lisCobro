@@ -3,8 +3,6 @@ const cors = require('cors');
 
 const path = require('path');
 
-
-
 // Importar base de datos (esto también crea tablas al iniciar)
 require('./database');
 
@@ -21,13 +19,17 @@ const clientesRoutes = require('./routes/clientes');
 const ventasRoutes = require('./routes/ventas');
 const productosRoutes = require('./routes/productos');
 const cajaRoutes = require('./routes/caja');
-
+const pedidosSenadosRoutes = require('./routes/pedidos-senados');
+const webhooksRoutes = require('./routes/webhooks');
+const devolucionesRoutes = require('./routes/devoluciones');   // ← NUEVO
 
 app.use('/api/clientes', clientesRoutes);
 app.use('/api/ventas', ventasRoutes);
 app.use('/api/productos', productosRoutes);
 app.use('/api/caja', cajaRoutes);
-
+app.use('/api/pedidos-senados', pedidosSenadosRoutes);
+app.use('/api/webhooks', webhooksRoutes);
+app.use('/api/devoluciones', devolucionesRoutes);               // ← NUEVO
 
 // Health check
 app.get('/', (req, res) => {

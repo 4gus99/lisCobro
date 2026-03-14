@@ -4,6 +4,7 @@ const router = express.Router();
 
 const {
   listVentas,
+  getVentaById,
   getPagosVenta,
   createVenta,
   patchVentaMetodo,
@@ -13,7 +14,9 @@ const {
 router.get('/', listVentas);
 router.post('/', createVenta);
 
+router.get('/:id', getVentaById);
 router.get('/:id/pagos', getPagosVenta);
+
 router.patch('/:id', patchVentaMetodo);
 router.patch('/:id/pagos', patchVentaPagos);
 

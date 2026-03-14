@@ -1,23 +1,50 @@
 // backend/controllers/caja.controller.js
 const db = require('../database');
 const {
-  parseIdParam,
   requireTipoTurno,
   requirePositiveNumber,
   optionalNumber,
   requireNonEmptyString
 } = require('../utils/validators');
 
+function isoNow() {
+  return new Date().toISOString();
+}
+
+// Usamos SOLO ventas.fecha (en tu DB actual NO existe ventas.created_at)
+function ventaFechaExpr() {
+  return `ventas.fecha`;
+}
+
+// ===============================
+// HELPERS SQL
+// ===============================
+function pagoSumSubqueryForTurno(extraWhereSql = '') {
+  return `
+    COALESCE((
+      SELECT SUM(vp.monto)
+      FROM ventas_pagos vp
+      JOIN ventas v ON v.id = vp.venta_id
+      WHERE v.fecha >= ct.fecha_apertura
+        AND v.fecha <= COALESCE(ct.fecha_cierre, datetime('now'))
+        ${extraWhereSql}
+    ), 0)
+  `;
+}
+
 // ===============================
 // GET /api/caja/turno-abierto
 // ===============================
 function getTurnoAbierto(req, res) {
   db.get(
-    `SELECT * FROM caja_turnos WHERE estado = 'ABIERTO' LIMIT 1`,
+    `SELECT * FROM caja_turnos WHERE estado = 'ABIERTO' ORDER BY id DESC LIMIT 1`,
     [],
     (err, row) => {
       if (err) {
-        return res.status(500).json({ error: 'Error al consultar turno', detail: err.message });
+        return res.status(500).json({
+          error: 'Error al consultar turno',
+          detail: err.message
+        });
       }
       res.json(row || null);
     }
@@ -25,23 +52,33 @@ function getTurnoAbierto(req, res) {
 }
 
 // ===============================
+// GET /api/caja/turno-activo
+// Alias común (frontend viejo/nuevo)
+// ===============================
+function getTurnoActivo(req, res) {
+  return getTurnoAbierto(req, res);
+}
+
+// ===============================
 // POST /api/caja/abrir
 // body: { tipo_turno, monto_inicial }
+// DB REAL usa monto_inicial
 // ===============================
 function abrirCaja(req, res) {
   const tipoRes = requireTipoTurno(req.body?.tipo_turno);
   if (!tipoRes.ok) return res.status(400).json({ error: tipoRes.error });
 
-  // monto_inicial puede ser 0 (apertura sin efectivo)
   const montoInicial = optionalNumber(req.body?.monto_inicial, 0);
 
-  // Verificar que no haya otro turno abierto
   db.get(
-    `SELECT id FROM caja_turnos WHERE estado = 'ABIERTO'`,
+    `SELECT id FROM caja_turnos WHERE estado = 'ABIERTO' LIMIT 1`,
     [],
     (err, row) => {
       if (err) {
-        return res.status(500).json({ error: 'Error al verificar turno', detail: err.message });
+        return res.status(500).json({
+          error: 'Error al verificar turno',
+          detail: err.message
+        });
       }
 
       if (row) {
@@ -50,13 +87,16 @@ function abrirCaja(req, res) {
 
       db.run(
         `
-        INSERT INTO caja_turnos (tipo_turno, monto_inicial)
-        VALUES (?, ?)
+        INSERT INTO caja_turnos (tipo_turno, monto_inicial, estado, fecha_apertura)
+        VALUES (?, ?, 'ABIERTO', datetime('now'))
         `,
         [tipoRes.value, montoInicial],
-        function (err) {
-          if (err) {
-            return res.status(500).json({ error: 'Error al abrir caja', detail: err.message });
+        function (err2) {
+          if (err2) {
+            return res.status(500).json({
+              error: 'Error al abrir caja',
+              detail: err2.message
+            });
           }
 
           res.status(201).json({
@@ -73,15 +113,21 @@ function abrirCaja(req, res) {
 
 // ===============================
 // GET /api/caja/resumen
-// Resumen de caja (turno abierto)
+// Turno ABIERTO:
+// - totales por medio por rango de fecha del turno
+// - ventas por rango
+// - egresos por turno_id (caja_egresos + caja_movimientos legacy)
 // ===============================
 function getResumenTurnoAbierto(req, res) {
   db.get(
-    `SELECT * FROM caja_turnos WHERE estado = 'ABIERTO' LIMIT 1`,
+    `SELECT * FROM caja_turnos WHERE estado = 'ABIERTO' ORDER BY id DESC LIMIT 1`,
     [],
     (err, turno) => {
       if (err) {
-        return res.status(500).json({ error: 'Error al obtener turno', detail: err.message });
+        return res.status(500).json({
+          error: 'Error al obtener turno',
+          detail: err.message
+        });
       }
 
       if (!turno) {
@@ -89,60 +135,80 @@ function getResumenTurnoAbierto(req, res) {
       }
 
       const turnoId = turno.id;
+      const desde = turno.fecha_apertura;
+      const hasta = isoNow();
 
       db.all(
         `
-        SELECT medio_pago, SUM(monto) as total
-        FROM ventas_pagos
-        WHERE turno_id = ?
-        GROUP BY medio_pago
+        SELECT vp.medio_pago, COALESCE(SUM(vp.monto), 0) AS total
+        FROM ventas_pagos vp
+        JOIN ventas ON ventas.id = vp.venta_id
+        WHERE ${ventaFechaExpr()} >= ?
+          AND ${ventaFechaExpr()} <= ?
+        GROUP BY vp.medio_pago
+        ORDER BY vp.medio_pago ASC
         `,
-        [turnoId],
-        (err, pagos) => {
-          if (err) {
-            return res.status(500).json({ error: 'Error al calcular pagos', detail: err.message });
+        [desde, hasta],
+        (err2, pagos) => {
+          if (err2) {
+            return res.status(500).json({
+              error: 'Error al calcular pagos',
+              detail: err2.message
+            });
           }
 
           db.all(
             `
-            SELECT id, fecha, cliente_nombre, total
+            SELECT id, ${ventaFechaExpr()} AS fecha, cliente_nombre, total, metodo_pago
             FROM ventas
-            WHERE id IN (
-              SELECT venta_id FROM ventas_pagos WHERE turno_id = ?
-            )
-            ORDER BY fecha DESC
+            WHERE ${ventaFechaExpr()} >= ?
+              AND ${ventaFechaExpr()} <= ?
+            ORDER BY ${ventaFechaExpr()} DESC
             `,
-            [turnoId],
-            (err, ventas) => {
-              if (err) {
-                return res.status(500).json({ error: 'Error al listar ventas', detail: err.message });
+            [desde, hasta],
+            (err3, ventas) => {
+              if (err3) {
+                return res.status(500).json({
+                  error: 'Error al listar ventas',
+                  detail: err3.message
+                });
               }
 
               db.get(
                 `
-                SELECT COALESCE(SUM(monto), 0) AS total_egresos
-                FROM caja_movimientos
-                WHERE turno_id = ?
-                  AND tipo = 'EGRESO'
+                SELECT
+                  COALESCE((
+                    SELECT SUM(monto)
+                    FROM caja_egresos
+                    WHERE turno_id = ?
+                  ), 0)
+                  +
+                  COALESCE((
+                    SELECT SUM(monto)
+                    FROM caja_movimientos
+                    WHERE turno_id = ?
+                      AND UPPER(tipo) = 'EGRESO'
+                  ), 0) AS total_egresos
                 `,
-                [turnoId],
-                (err, rowEgresos) => {
-                  if (err) {
-                    return res.status(500).json({ error: 'Error al calcular egresos', detail: err.message });
+                [turnoId, turnoId],
+                (err4, rowEgresos) => {
+                  if (err4) {
+                    return res.status(500).json({
+                      error: 'Error al calcular egresos',
+                      detail: err4.message
+                    });
                   }
-
-                  const totalEgresos = rowEgresos?.total_egresos || 0;
 
                   res.json({
                     turno: {
                       id: turno.id,
                       tipo_turno: turno.tipo_turno,
                       fecha_apertura: turno.fecha_apertura,
-                      monto_inicial: turno.monto_inicial
+                      monto_inicial: turno.monto_inicial ?? 0
                     },
-                    totales_por_medio: pagos,
-                    ventas,
-                    total_egresos: totalEgresos
+                    totales_por_medio: pagos || [],
+                    ventas: ventas || [],
+                    total_egresos: rowEgresos?.total_egresos || 0
                   });
                 }
               );
@@ -156,14 +222,18 @@ function getResumenTurnoAbierto(req, res) {
 
 // ===============================
 // POST /api/caja/cerrar
+// DB REAL NO tiene monto_cierre -> solo setea estado + fecha_cierre
 // ===============================
 function cerrarCaja(req, res) {
   db.get(
-    `SELECT * FROM caja_turnos WHERE estado = 'ABIERTO' LIMIT 1`,
+    `SELECT * FROM caja_turnos WHERE estado = 'ABIERTO' ORDER BY id DESC LIMIT 1`,
     [],
     (err, turno) => {
       if (err) {
-        return res.status(500).json({ error: 'Error al obtener turno', detail: err.message });
+        return res.status(500).json({
+          error: 'Error al obtener turno',
+          detail: err.message
+        });
       }
 
       if (!turno) {
@@ -178,15 +248,18 @@ function cerrarCaja(req, res) {
         WHERE id = ?
         `,
         [turno.id],
-        function (err) {
-          if (err) {
-            return res.status(500).json({ error: 'Error al cerrar caja', detail: err.message });
+        function (err2) {
+          if (err2) {
+            return res.status(500).json({
+              error: 'Error al cerrar caja',
+              detail: err2.message
+            });
           }
 
           res.json({
             ok: true,
             turno_id: turno.id,
-            fecha_cierre: new Date().toISOString()
+            fecha_cierre: isoNow()
           });
         }
       );
@@ -206,11 +279,14 @@ function registrarEgreso(req, res) {
   if (!motivoRes.ok) return res.status(400).json({ error: motivoRes.error });
 
   db.get(
-    `SELECT id FROM caja_turnos WHERE estado = 'ABIERTO' LIMIT 1`,
+    `SELECT id FROM caja_turnos WHERE estado = 'ABIERTO' ORDER BY id DESC LIMIT 1`,
     [],
     (err, turno) => {
       if (err) {
-        return res.status(500).json({ error: 'Error al obtener turno', detail: err.message });
+        return res.status(500).json({
+          error: 'Error al obtener turno',
+          detail: err.message
+        });
       }
 
       if (!turno) {
@@ -219,13 +295,16 @@ function registrarEgreso(req, res) {
 
       db.run(
         `
-        INSERT INTO caja_movimientos (turno_id, tipo, monto, motivo)
-        VALUES (?, 'EGRESO', ?, ?)
+        INSERT INTO caja_egresos (turno_id, concepto, monto, fecha)
+        VALUES (?, ?, ?, datetime('now'))
         `,
-        [turno.id, montoRes.value, motivoRes.value],
-        function (err) {
-          if (err) {
-            return res.status(500).json({ error: 'Error al registrar egreso', detail: err.message });
+        [turno.id, motivoRes.value, montoRes.value],
+        function (err2) {
+          if (err2) {
+            return res.status(500).json({
+              error: 'Error al registrar egreso',
+              detail: err2.message
+            });
           }
 
           res.status(201).json({
@@ -242,127 +321,142 @@ function registrarEgreso(req, res) {
 }
 
 // ===============================
-// GET /api/caja/movimientos/activo
-// ===============================
-function getMovimientosTurnoActivo(req, res) {
-  db.get(
-    `SELECT id, tipo_turno, monto_inicial, fecha_apertura, fecha_cierre, estado
-     FROM caja_turnos
-     WHERE estado = 'ABIERTO'
-     LIMIT 1`,
-    [],
-    (err, turno) => {
-      if (err) {
-        return res.status(500).json({ error: 'Error al obtener turno', detail: err.message });
-      }
-
-      if (!turno) {
-        return res.status(404).json({ error: 'No hay turno de caja abierto' });
-      }
-
-      db.all(
-        `SELECT id, turno_id, tipo, monto, motivo, fecha
-         FROM caja_movimientos
-         WHERE turno_id = ?
-         ORDER BY datetime(fecha) DESC, id DESC`,
-        [turno.id],
-        (err, movimientos) => {
-          if (err) {
-            return res.status(500).json({ error: 'Error al listar movimientos', detail: err.message });
-          }
-
-          res.json({
-            turno,
-            movimientos
-          });
-        }
-      );
-    }
-  );
-}
-
-// ===============================
 // GET /api/caja/turnos
+// Devuelve turnos enriquecidos para dashboard:
+// - cantidad_ventas
+// - total_turno
+// - total_egresos
+// - ticket_promedio
+// - totales por medio
+// - medio_mas_usado
+// - diferencia (0 por ahora)
 // ===============================
 function listTurnos(req, res) {
-  db.all(
-    `SELECT id, tipo_turno, monto_inicial, fecha_apertura, fecha_cierre, estado
-     FROM caja_turnos
-     ORDER BY id DESC`,
-    [],
-    (err, turnos) => {
-      if (err) {
-        return res.status(500).json({ error: 'Error al listar turnos', detail: err.message });
-      }
-      res.json(turnos || []);
+  const sql = `
+    SELECT
+      ct.id,
+      ct.tipo_turno,
+      ct.monto_inicial,
+      ct.fecha_apertura,
+      ct.fecha_cierre,
+      ct.estado,
+
+      COALESCE((
+        SELECT COUNT(*)
+        FROM ventas v
+        WHERE v.fecha >= ct.fecha_apertura
+          AND v.fecha <= COALESCE(ct.fecha_cierre, datetime('now'))
+      ), 0) AS cantidad_ventas,
+
+      COALESCE((
+        SELECT SUM(v.total)
+        FROM ventas v
+        WHERE v.fecha >= ct.fecha_apertura
+          AND v.fecha <= COALESCE(ct.fecha_cierre, datetime('now'))
+      ), 0) AS total_turno,
+
+      (
+        COALESCE((
+          SELECT SUM(e.monto)
+          FROM caja_egresos e
+          WHERE e.turno_id = ct.id
+        ), 0)
+        +
+        COALESCE((
+          SELECT SUM(m.monto)
+          FROM caja_movimientos m
+          WHERE m.turno_id = ct.id
+            AND UPPER(m.tipo) = 'EGRESO'
+        ), 0)
+      ) AS total_egresos,
+
+      ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'EFECTIVO'`)} AS total_efectivo,
+      ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'DEBITO'`)} AS total_debito,
+      ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'CREDITO'`)} AS total_credito,
+      ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'TRANSFERENCIA'`)} AS total_transferencia,
+      ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) IN ('QR', 'MP', 'MERCADOPAGO', 'MERCADO_PAGO', 'MERCADO PAGO')`)} AS total_qr,
+
+      CASE
+        WHEN ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'EFECTIVO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'DEBITO'`)}
+         AND ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'EFECTIVO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'CREDITO'`)}
+         AND ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'EFECTIVO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'TRANSFERENCIA'`)}
+         AND ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'EFECTIVO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) IN ('QR', 'MP', 'MERCADOPAGO', 'MERCADO_PAGO', 'MERCADO PAGO')`)}
+        THEN 'EFECTIVO'
+
+        WHEN ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'DEBITO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'CREDITO'`)}
+         AND ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'DEBITO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'TRANSFERENCIA'`)}
+         AND ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'DEBITO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) IN ('QR', 'MP', 'MERCADOPAGO', 'MERCADO_PAGO', 'MERCADO PAGO')`)}
+        THEN 'DEBITO'
+
+        WHEN ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'CREDITO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'TRANSFERENCIA'`)}
+         AND ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'CREDITO'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) IN ('QR', 'MP', 'MERCADOPAGO', 'MERCADO_PAGO', 'MERCADO PAGO')`)}
+        THEN 'CREDITO'
+
+        WHEN ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'TRANSFERENCIA'`)} >= ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) IN ('QR', 'MP', 'MERCADOPAGO', 'MERCADO_PAGO', 'MERCADO PAGO')`)}
+        THEN 'TRANSFERENCIA'
+
+        WHEN (
+          ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'EFECTIVO'`)}
+          + ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'DEBITO'`)}
+          + ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'CREDITO'`)}
+          + ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) = 'TRANSFERENCIA'`)}
+          + ${pagoSumSubqueryForTurno(`AND UPPER(vp.medio_pago) IN ('QR', 'MP', 'MERCADOPAGO', 'MERCADO_PAGO', 'MERCADO PAGO')`)}
+        ) = 0
+        THEN 'SIN DATOS'
+
+        ELSE 'QR'
+      END AS medio_mas_usado,
+
+      CASE
+        WHEN COALESCE((
+          SELECT COUNT(*)
+          FROM ventas v
+          WHERE v.fecha >= ct.fecha_apertura
+            AND v.fecha <= COALESCE(ct.fecha_cierre, datetime('now'))
+        ), 0) > 0
+        THEN ROUND(
+          COALESCE((
+            SELECT SUM(v.total)
+            FROM ventas v
+            WHERE v.fecha >= ct.fecha_apertura
+              AND v.fecha <= COALESCE(ct.fecha_cierre, datetime('now'))
+          ), 0)
+          /
+          COALESCE((
+            SELECT COUNT(*)
+            FROM ventas v
+            WHERE v.fecha >= ct.fecha_apertura
+              AND v.fecha <= COALESCE(ct.fecha_cierre, datetime('now'))
+          ), 0),
+          2
+        )
+        ELSE 0
+      END AS ticket_promedio,
+
+      0 AS diferencia
+
+    FROM caja_turnos ct
+    ORDER BY ct.id DESC
+  `;
+
+  db.all(sql, [], (err, turnos) => {
+    if (err) {
+      return res.status(500).json({
+        error: 'Error al listar turnos',
+        detail: err.message
+      });
     }
-  );
-}
 
-// ===============================
-// GET /api/caja/resumen/:turnoId
-// ===============================
-function getResumenPorTurnoId(req, res) {
-  const idRes = parseIdParam(req, 'turnoId');
-  if (!idRes.ok) return res.status(400).json({ error: idRes.error });
-
-  const turnoId = idRes.value;
-
-  db.get(
-    `SELECT id, tipo_turno, monto_inicial, fecha_apertura, fecha_cierre, estado
-     FROM caja_turnos
-     WHERE id = ?`,
-    [turnoId],
-    (err, turno) => {
-      if (err) return res.status(500).json({ error: 'Error al obtener turno', detail: err.message });
-      if (!turno) return res.status(404).json({ error: 'Turno no encontrado' });
-
-      db.all(
-        `
-        SELECT medio_pago, SUM(monto) as total
-        FROM ventas_pagos
-        WHERE turno_id = ?
-        GROUP BY medio_pago
-        `,
-        [turnoId],
-        (err, totales) => {
-          if (err) return res.status(500).json({ error: 'Error al calcular pagos', detail: err.message });
-
-          db.all(
-            `
-            SELECT id, fecha, cliente_nombre, total
-            FROM ventas
-            WHERE id IN (SELECT venta_id FROM ventas_pagos WHERE turno_id = ?)
-            ORDER BY fecha DESC
-            `,
-            [turnoId],
-            (err, ventas) => {
-              if (err) return res.status(500).json({ error: 'Error al listar ventas', detail: err.message });
-
-              res.json({ turno, totales_por_medio: totales, ventas });
-            }
-          );
-        }
-      );
-    }
-  );
-}
-
-// ===============================
-// GET /api/caja/__debug
-// ===============================
-function debugCaja(req, res) {
-  res.json({ ok: true, ruta: '/api/caja/__debug' });
+    res.json(turnos || []);
+  });
 }
 
 module.exports = {
   getTurnoAbierto,
+  getTurnoActivo,
   abrirCaja,
   getResumenTurnoAbierto,
   cerrarCaja,
   registrarEgreso,
-  getMovimientosTurnoActivo,
-  listTurnos,
-  getResumenPorTurnoId,
-  debugCaja
+  listTurnos
 };

@@ -111,6 +111,28 @@
                   <button class="btn" id="btnAgregarProducto" type="button">+ Agregar</button>
                 </div>
 
+                <div class="card" style="padding:12px; margin-bottom:12px;">
+                  <div class="row" style="gap:10px; align-items:center; margin-bottom:10px;">
+                    <input class="input" id="catalogBuscar" placeholder="Buscar producto..." style="flex:1;">
+                  </div>
+
+                  <div class="pillbar" id="catalogPills" style="margin-bottom:12px; overflow:auto; white-space:nowrap;">
+                    <!-- Se llena por JS -->
+                  </div>
+
+                  <div id="catalogEmpty" class="emptybox" style="display:block;">
+                    Catálogo: pronto vas a ver acá los productos con foto.
+                  </div>
+
+                  <div id="catalogGrid" class="productosGrid" style="display:none;">
+                    <!-- Cards con fotos -->
+                  </div>
+
+                  <div class="small" style="margin-top:10px; opacity:.85;">
+                    Tip: Usá el buscador o tocá + en cada producto para agregarlo rápido a la venta.
+                  </div>
+                </div>
+
                 <div id="productosEmpty" class="emptybox">
                   Agregá productos a la venta
                 </div>
@@ -132,110 +154,73 @@
               </div>
 
               <!-- ===============================
-                   SELECTOR DE TELAS
+                   Descuento (Wizard expandible - sin modal nuevo)
               =============================== -->
-              <div class="card" id="selectorTelas" style="margin-top:14px;">
-                <h2>Seleccionar Tela</h2>
-
-                <div class="telasGrid">
-
-                  <button class="telaCard" data-familia="Friselina" type="button">
-                    <div class="telaNombre">Friselina</div>
-                    <div class="telaSub">Fina · Gruesa · Mega</div>
-                  </button>
-
-                  <button class="telaCard" data-familia="Tusor" type="button">
-                    <div class="telaNombre">Tusor</div>
-                    <div class="telaSub">Liso · Rayas · Gasa</div>
-                  </button>
-
-                  <button class="telaCard" data-familia="Cristal" type="button">
-                    <div class="telaNombre">Cristal</div>
-                    <div class="telaSub">Fino · Grueso · Estampado</div>
-                  </button>
-
-                  <button class="telaCard" data-familia="Polar" type="button">
-                    <div class="telaNombre">Polar</div>
-                    <div class="telaSub">Liso · Estampado · Pesado</div>
-                  </button>
-
-                  <button class="telaCard" data-familia="Gabardina" type="button">
-                    <div class="telaNombre">Gabardina</div>
-                    <div class="telaSub">Liviana · Pesada · Elastizada</div>
-                  </button>
-
-                  <button class="telaCard" data-familia="Tul" type="button">
-                    <div class="telaNombre">Tul</div>
-                    <div class="telaSub">Liso · Bordado · Brillo</div>
-                  </button>
-
-                </div>
-              </div>
-
-              <!-- ===============================
-                   MODAL VARIANTES + METROS
-              =============================== -->
-              <dialog id="dlgTelaVariantes">
-                <div class="card modal-card" style="max-width:720px;">
-
-                  <div class="modal-header">
-                    <h2 id="tituloTela">Tela</h2>
-                    <button class="btn" id="btnCerrarTela" type="button">✕</button>
-                  </div>
-
-                  <div class="modal-body">
-                    <section class="bloque">
-                      <h3>Variante</h3>
-                      <div class="variantesList" id="listaVariantes"></div>
-                    </section>
-
-                    <section class="bloque">
-                      <h3>Cantidad (metros)</h3>
-
-                      <div class="metrosControl">
-                        <button class="btn btn-step" id="btnMenos" type="button">−</button>
-
-                        <input
-                          type="number"
-                          id="inputMetros"
-                          min="0.3"
-                          step="0.1"
-                          value="0.3"
-                        />
-
-                        <button class="btn btn-step" id="btnMas" type="button">+</button>
-                      </div>
-
-                      <div class="presets" id="presetsMetros">
-                        <button class="btn btn-preset" data-metros="0.3" type="button">0.3 m</button>
-                        <button class="btn btn-preset" data-metros="0.5" type="button">0.5 m</button>
-                        <button class="btn btn-preset" data-metros="1" type="button">1 m</button>
-                      </div>
-                    </section>
-                  </div>
-
-                  <div class="modal-footer">
-                    <button class="btn btn-primary" id="btnAgregarTela" type="button">
-                      Agregar al POS
-                    </button>
-                  </div>
-
-                </div>
-              </dialog>
-
-              <!-- Descuento -->
               <div class="card" style="margin-top:14px;">
                 <h2>Descuento</h2>
+
+                <!-- Step 0: botones principales -->
                 <div class="pillbar" id="descuentoPills">
-                  <button class="pill active" data-tipo="ninguno" type="button">Sin descuento</button>
-                  <button class="pill" data-tipo="porcentaje" type="button">% Porcentaje</button>
-                  <button class="pill" data-tipo="fijo" type="button">$ Monto fijo</button>
+                  <button class="pill active" id="btnDescSin" type="button">Sin descuento</button>
+                  <button class="pill" id="btnDescAplicar" type="button">% Aplicar descuento</button>
                 </div>
 
-                <div class="row" style="margin-top:10px;">
-                  <input class="input" id="descuentoValor" type="number" step="0.01" placeholder="Valor de descuento" disabled>
+                <!-- Step 1: motivos -->
+                <div id="descStepMotivos" style="display:none; margin-top:12px;">
+                  <div class="small" style="margin-bottom:8px;">Motivo del descuento</div>
+
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button class="card" type="button" data-desc-motivo="EFECTIVO"
+                      style="padding:12px; border-radius:16px; text-align:left; border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.06);">
+                      <div style="font-weight:900;">Pago en efectivo</div>
+                      <div class="small" style="opacity:.9;">5% de descuento</div>
+                    </button>
+
+                    <button class="card" type="button" data-desc-motivo="CANTIDAD"
+                      style="padding:12px; border-radius:16px; text-align:left; border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.06);">
+                      <div style="font-weight:900;">Por cantidad</div>
+                      <div class="small" style="opacity:.9;">Rollo completo, bulto, etc.</div>
+                    </button>
+
+                    <button class="card" type="button" data-desc-motivo="CANT_EFECTIVO"
+                      style="padding:12px; border-radius:16px; text-align:left; border-color: rgba(168,85,247,0.35); background: rgba(168,85,247,0.06);">
+                      <div style="font-weight:900;">Cantidad + Efectivo</div>
+                      <div class="small" style="opacity:.9;">5–10% combinado</div>
+                    </button>
+
+                    <button class="card" type="button" data-desc-motivo="OTROS"
+                      style="padding:12px; border-radius:16px; text-align:left; border-color: rgba(234,179,8,0.35); background: rgba(234,179,8,0.06);">
+                      <div style="font-weight:900;">Otros</div>
+                      <div class="small" style="opacity:.9;">Especificar motivo</div>
+                    </button>
+                  </div>
                 </div>
-                <div class="small" id="descuentoHelp">Elegí tipo y valor (si aplica).</div>
+
+                <!-- Step 2: detalles -->
+                <div id="descStepDetalles" style="display:none; margin-top:14px;">
+                  <div class="small" style="margin-bottom:8px;">Porcentaje de descuento</div>
+
+                  <div class="row" style="gap:10px; align-items:center;">
+                    <input class="input" id="descuentoValor" type="number" step="0.01" min="0" placeholder="0">
+                    <div class="small" style="opacity:.85;">%</div>
+                  </div>
+
+                  <div class="small" style="margin-top:12px; margin-bottom:6px;">
+                    Notas sobre el descuento <span id="descNotaObligatoria" style="display:none; color: var(--accent); font-weight:900;">*</span>
+                    <span id="descNotaReqTxt" style="display:none; float:right; color: var(--accent); font-weight:900;">Obligatorio</span>
+                  </div>
+
+                  <textarea class="input" id="descuentoNotas" placeholder="Detalles opcionales (rollo completo, bulto, etc.)" style="min-height:90px;"></textarea>
+
+                  <div class="notice" id="descMsg" style="display:none; margin-top:10px;"></div>
+
+                  <div class="row" style="justify-content:flex-end; gap:10px; margin-top:12px;">
+                    <button class="btn" id="btnDescVolver" type="button">Volver</button>
+                    <button class="cta" id="btnDescConfirmar" type="button">Aplicar descuento</button>
+                  </div>
+                </div>
+
+                <div class="small" id="descuentoHelp" style="margin-top:10px;">Sin descuento aplicado.</div>
               </div>
 
               <!-- Método de pago -->
@@ -274,41 +259,6 @@
           </div>
         </div>
 
-        <!-- Modal para agregar productos -->
-        <dialog id="dlgProductos">
-          <div class="card modal-card">
-            <div class="modal-header">
-              <h2>Agregar productos</h2>
-              <button class="btn" id="btnCerrarDlg" type="button">✕</button>
-            </div>
-
-            <div class="modal-body">
-              <div class="row" style="gap:10px; margin-bottom:10px;">
-                <input class="input" id="buscarProducto" placeholder="Buscar producto...">
-                <select class="input" id="filtroCategoria" style="max-width:220px;">
-                  <option value="todas">Todas</option>
-                </select>
-                <input class="input" id="cantProducto" type="number" min="1" value="1" style="max-width:120px;">
-              </div>
-
-              <div class="small" id="productosCount" style="margin-bottom:10px; opacity:.9;"></div>
-
-              <div id="productosGrid" class="productosGrid"></div>
-
-              <div id="productosEmpty2" class="emptybox" style="display:none; margin-top:10px;">
-                No se encontraron productos.
-              </div>
-            </div>
-
-            <div class="modal-footer">
-              <div class="small" style="flex:1;">
-                Tip: más adelante agregamos CRUD de productos para cargar tu catálogo real.
-              </div>
-              <button class="btn" id="btnCerrarDlg2" type="button">Cerrar</button>
-            </div>
-          </div>
-        </dialog>
-
         <!-- Modal crear cliente -->
         <dialog id="dlgCliente">
           <div class="card" style="max-width:560px; margin:0 auto;">
@@ -328,13 +278,12 @@
             </div>
             
             <!-- Sugerencias anti-duplicados (Base44-like) -->
-<div id="cliSimilaresWrap" style="margin-top:10px; display:none;">
-  <div class="small" style="margin-bottom:6px; opacity:.9;">
-    ¿Ya existe este cliente? (seleccioná uno para evitar duplicados)
-  </div>
-  <div id="cliSimilares" class="cliSimilares"></div>
-</div>
-
+            <div id="cliSimilaresWrap" style="margin-top:10px; display:none;">
+              <div class="small" style="margin-bottom:6px; opacity:.9;">
+                ¿Ya existe este cliente? (seleccioná uno para evitar duplicados)
+              </div>
+              <div id="cliSimilares" class="cliSimilares"></div>
+            </div>
 
             <div class="row" style="gap:10px; margin-top:10px;">
               <select class="input" id="cliTipo">
@@ -422,15 +371,6 @@
             await window.initPos();
           } else {
             console.error('initPos no existe en pos.js');
-          }
-
-          await loadScriptOnce('./js/selector-telas.js', 'selectorTelasJs');
-          console.log('[boot] selector-telas cargado. typeof initSelectorTelas =', typeof window.initSelectorTelas);
-
-          if (typeof window.initSelectorTelas === 'function') {
-            window.initSelectorTelas();
-          } else {
-            console.error('initSelectorTelas no existe en selector-telas.js');
           }
 
         } catch (e) {

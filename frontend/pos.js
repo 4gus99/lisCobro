@@ -49,8 +49,9 @@
       .replaceAll("'", '&#039;');
   }
 
-  function isTelaItem(it) {
-    return it?.tipo === 'TELA' || String(it?.producto_id || '').startsWith('TELA_');
+  // Telas deshabilitadas: mantenemos la función por compatibilidad, pero siempre false.
+  function isTelaItem(_) {
+    return false;
   }
 
   // -------------------------
@@ -61,16 +62,31 @@
 
   let items = []; // { producto_id, producto_nombre, precio_unitario, cantidad, tipo?, meta? }
 
+  // Descuento (backend-compatible)
   let descuentoTipo = 'ninguno'; // ninguno | porcentaje | fijo
   let descuentoValor = 0;
 
-  let metodoPago = 'EFECTIVO'; // EFECTIVO|DEBITO|CREDITO|TRANSFERENCIA|MERCADO_PAGO|MIXTO
+  // Descuento wizard (UI/UX)
+  let descWizardEnabled = false;
+  let descMotivo = null; // EFECTIVO | CANTIDAD | CANT_EFECTIVO | OTROS
+  let descNotas = '';
+  let descDefaultPct = 0;
+
+  const DESC_MOTIVOS = {
+    EFECTIVO: { label: 'Pago en efectivo', preset: 5 },
+    CANTIDAD: { label: 'Por cantidad', preset: 5 },
+    CANT_EFECTIVO: { label: 'Cantidad + Efectivo', preset: 10 },
+    OTROS: { label: 'Otros', preset: 0 }
+  };
+
+  // Pago
+  let metodoPago = 'EFECTIVO'; // EFECTIVO|DEBITO|CREDITO|TRANSFERENCIA|QR|MIXTO
   let pagosMixtos = {
     EFECTIVO: 0,
     DEBITO: 0,
     CREDITO: 0,
     TRANSFERENCIA: 0,
-    MERCADO_PAGO: 0
+    QR: 0
   };
   let modoMixto = false;
 
@@ -85,36 +101,11 @@
   const CLIENTE_MAX_VISIBLE_TOTAL = 3;
 
   // ===============================
-  // API pública para selector de telas (USA ID REAL DE PRODUCTO)
+  // Telas deshabilitadas: stub para no romper si algún script viejo intenta llamar esto.
   // ===============================
-  window.agregarTelaAlPos = function agregarTelaAlPos(tela) {
-    const prod = productos.find(p => String(p?.nombre || '').trim() === String(tela?.nombre || '').trim());
-
-    if (!prod || !prod.id) {
-      alert(`Esta tela no existe como producto en la DB: "${tela?.nombre}".\n\nSolución: crearla en /api/productos con ese mismo nombre.`);
-      console.error('Tela sin producto real en DB:', tela);
-      return;
-    }
-
-    const pid = Number(prod.id);
-    const existing = items.find(it => Number(it.producto_id) === pid);
-
-    if (existing) {
-      existing.cantidad = Number(existing.cantidad) + Number(tela.cantidad || 0.3);
-      existing.tipo = 'TELA';
-      existing.meta = { ancho: tela.ancho };
-    } else {
-      items.push({
-        producto_id: pid,
-        producto_nombre: prod.nombre,
-        precio_unitario: Number(prod.precio || tela.precio || 0),
-        cantidad: Number(tela.cantidad || 0.3),
-        tipo: 'TELA',
-        meta: { ancho: tela.ancho }
-      });
-    }
-
-    renderItems();
+  window.agregarTelaAlPos = function agregarTelaAlPos(_) {
+    console.warn('[pos] agregarTelaAlPos llamado pero TELAS está deshabilitado.');
+    showMsg('Selector de telas deshabilitado.', 'info');
   };
 
   // -------------------------
@@ -174,17 +165,12 @@
       const tr = document.createElement('tr');
       const subtotal = Number(it.precio_unitario) * Number(it.cantidad);
 
-      const esTela = isTelaItem(it);
-      const min = esTela ? '0.3' : '1';
-      const step = esTela ? '0.1' : '1';
+      const min = '1';
+      const step = '1';
 
       tr.innerHTML = `
         <td>
           ${escapeHtml(it.producto_nombre)}
-          ${esTela
-            ? `<div class="small">Tela · Ancho ${escapeHtml(it?.meta?.ancho ?? '-')} m</div>`
-            : ''
-          }
         </td>
 
         <td style="text-align:right;">$${money(it.precio_unitario)}</td>
@@ -222,8 +208,7 @@
       const item = items.find(x => String(x.producto_id) === id);
       if (!item) return;
 
-      const esTela = isTelaItem(item);
-      const min = esTela ? 0.3 : 1;
+      const min = 1;
 
       const val = Number(t.value);
       item.cantidad = isFinite(val) ? Math.max(min, val) : min;
@@ -256,7 +241,7 @@
       { key: 'DEBITO', label: 'Débito' },
       { key: 'CREDITO', label: 'Crédito' },
       { key: 'TRANSFERENCIA', label: 'Transferencia' },
-      { key: 'MERCADO_PAGO', label: 'Mercado Pago' }
+      { key: 'QR', label: 'QR' }
     ];
 
     cont.innerHTML = '';
@@ -282,19 +267,6 @@
     }
   }
 
-  // -------------------------
-  // Productos: modal (Base44-like)
-  // -------------------------
-  function openDlgProductos() {
-    const dlg = $('dlgProductos');
-    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
-  }
-
-  function closeDlgProductos() {
-    const dlg = $('dlgProductos');
-    if (dlg && typeof dlg.close === 'function') dlg.close();
-  }
-
   function getCategoriasFromProductos() {
     const set = new Set();
     for (const p of productos) {
@@ -302,24 +274,6 @@
       if (c) set.add(c);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
-  }
-
-  function renderCategoriasSelect() {
-    const sel = $('filtroCategoria');
-    if (!sel) return;
-
-    const current = sel.value || 'todas';
-    const cats = getCategoriasFromProductos();
-
-    sel.innerHTML = `<option value="todas">Todas</option>`;
-    for (const c of cats) {
-      const opt = document.createElement('option');
-      opt.value = c;
-      opt.textContent = c;
-      sel.appendChild(opt);
-    }
-
-    sel.value = cats.includes(current) ? current : 'todas';
   }
 
   function addItem(prod, cantidad) {
@@ -341,98 +295,179 @@
     renderItems();
   }
 
-  function productoMatches(p, q, cat) {
-    const nombre = String(p?.nombre || '').toLowerCase();
-    const matchSearch = !q || nombre.includes(q);
-    const matchCategoria = (cat === 'todas') || (String(p?.categoria || '') === cat);
-    return matchSearch && matchCategoria;
+  // ===============================
+  // Catálogo con fotos (flujo principal)
+  // Usa IDs: #catalogBuscar, #catalogPills, #catalogGrid, #catalogEmpty
+  // ===============================
+  let catalogCategoria = 'todas';
+
+  function normalizeCatKey(s) {
+    return String(s || '').trim();
   }
 
-  function renderProductosGrid() {
-    const grid = $('productosGrid');
-    const empty = $('productosEmpty2');
-    const count = $('productosCount');
-    if (!grid) return;
+  function getProductImageUrl(p) {
+    const raw =
+      p?.imagen_url ??
+      p?.image_url ??
+      p?.foto_url ??
+      p?.imagen ??
+      p?.image ??
+      p?.imagen_path ??
+      p?.image_path ??
+      null;
 
-    const q = String($('buscarProducto')?.value || '').trim().toLowerCase();
-    const cat = String($('filtroCategoria')?.value || 'todas');
+    if (!raw) return null;
+
+    const url = String(raw).trim();
+    if (!url) return null;
+
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    if (url.startsWith('/')) return url;
+
+    return `/${url}`;
+  }
+
+  function renderCatalogPills() {
+    const cont = $('catalogPills');
+    if (!cont) return;
+
+    const cats = getCategoriasFromProductos();
+    cont.innerHTML = '';
+
+    const bAll = document.createElement('button');
+    bAll.className = 'pill';
+    bAll.type = 'button';
+    bAll.textContent = 'Todos';
+    bAll.dataset.cat = 'todas';
+    if (catalogCategoria === 'todas') bAll.classList.add('active');
+    bAll.addEventListener('click', () => {
+      catalogCategoria = 'todas';
+      cont.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+      bAll.classList.add('active');
+      renderCatalogGrid();
+    });
+    cont.appendChild(bAll);
+
+    for (const c of cats) {
+      const b = document.createElement('button');
+      b.className = 'pill';
+      b.type = 'button';
+      b.textContent = c;
+      b.dataset.cat = c;
+      if (catalogCategoria === c) b.classList.add('active');
+
+      b.addEventListener('click', () => {
+        catalogCategoria = c;
+        cont.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderCatalogGrid();
+      });
+
+      cont.appendChild(b);
+    }
+  }
+
+  function catalogMatches(p, q, cat) {
+    const nombre = String(p?.nombre || '').toLowerCase();
+    const categoria = normalizeCatKey(p?.categoria);
+    const matchSearch = !q || nombre.includes(q);
+    const matchCategoria = (cat === 'todas') || (categoria === cat);
+    return matchSearch && matchCategoria && (p?.activo !== false);
+  }
+
+  function renderCatalogGrid() {
+    const grid = $('catalogGrid');
+    const empty = $('catalogEmpty');
+    if (!grid || !empty) return;
+
+    const q = String($('catalogBuscar')?.value || '').trim().toLowerCase();
+    const cat = String(catalogCategoria || 'todas');
 
     const list = productos
-      .filter(p => productoMatches(p, q, cat))
-      .slice(0, 200);
-
-    if (count) {
-      const total = productos.length;
-      const mostrando = list.length;
-      count.textContent = total === 0
-        ? 'Sin productos cargados.'
-        : `Mostrando ${mostrando} de ${total}${(q || cat !== 'todas') ? ' (filtrado)' : ''}.`;
-    }
+      .filter(p => catalogMatches(p, q, cat))
+      .slice(0, 120);
 
     if (list.length === 0) {
       grid.innerHTML = '';
-      if (empty) empty.style.display = 'block';
+      grid.style.display = 'none';
+      empty.style.display = 'block';
+      empty.textContent = 'No se encontraron productos en el catálogo.';
       return;
     }
 
-    if (empty) empty.style.display = 'none';
+    empty.style.display = 'none';
+    grid.style.display = 'grid';
 
     grid.innerHTML = list.map(p => {
-      const activo = (p.activo !== false);
-      const categoria = p.categoria ? `<div class="small" style="opacity:.9;">${escapeHtml(p.categoria)}</div>` : '';
-      const stock = (p.stock !== null && p.stock !== undefined) ? `<div class="small">Stock: ${escapeHtml(p.stock)}</div>` : '';
-      const badgeInactivo = !activo
-        ? `<div class="small" style="color: rgba(248,113,113,0.95); font-weight:700;">Inactivo</div>`
-        : '';
+      const img = getProductImageUrl(p);
+      const stockTxt = (p.stock !== null && p.stock !== undefined) ? `Stock: ${escapeHtml(p.stock)}` : '';
+      const catTxt = p.categoria ? escapeHtml(p.categoria) : '';
+
+      const imgHtml = img
+        ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.nombre)}"
+             style="width:100%; height:140px; object-fit:cover; border-radius:14px; background: rgba(255,255,255,0.04);"
+           />`
+        : `<div style="width:100%; height:140px; border-radius:14px; display:flex; align-items:center; justify-content:center; background: rgba(255,255,255,0.04);">
+             <div style="opacity:.7; font-weight:800;">Sin foto</div>
+           </div>`;
 
       return `
-        <div class="card" style="padding:12px; border-radius:16px;">
-          <div style="display:flex; justify-content:space-between; gap:10px;">
+        <div class="card" data-action="pick" data-id="${escapeHtml(p.id)}"
+             style="padding:12px; border-radius:16px; cursor:pointer; position:relative;">
+          ${imgHtml}
+
+          <button class="btn" type="button"
+            data-action="add"
+            data-id="${escapeHtml(p.id)}"
+            style="position:absolute; top:12px; right:12px; width:44px; height:44px; border-radius:999px; font-size:22px; line-height:1;"
+            aria-label="Agregar"
+          >+</button>
+
+          <div style="margin-top:10px; display:flex; justify-content:space-between; gap:10px;">
             <div style="min-width:0;">
-              <div style="font-weight:850; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <div style="font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 ${escapeHtml(p.nombre)}
               </div>
-              ${categoria}
+              <div class="small" style="opacity:.9;">${catTxt}</div>
             </div>
             <div style="text-align:right;">
-              <div style="font-size:18px; font-weight:900; color: var(--accent);">
-                $${money(p.precio)}
-              </div>
-              ${badgeInactivo}
+              <div style="font-size:18px; font-weight:950; color: var(--accent);">$${money(p.precio)}</div>
+              <div class="small" style="opacity:.85;">${stockTxt}</div>
             </div>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; gap:10px;">
-            <div>
-              ${stock}
-            </div>
-
-            <button class="btn" type="button"
-              data-action="add"
-              data-id="${escapeHtml(p.id)}"
-              ${activo ? '' : 'disabled'}
-              style="${activo ? '' : 'opacity:.55; cursor:not-allowed;'}"
-            >
-              Agregar
-            </button>
           </div>
         </div>
       `;
     }).join('');
 
     grid.onclick = (e) => {
-      const btn = e.target?.closest?.('button[data-action="add"]');
-      if (!btn) return;
+      const addBtn = e.target?.closest?.('button[data-action="add"]');
+      const card = e.target?.closest?.('[data-action="pick"]');
 
-      const id = String(btn.dataset.id || '');
-      const p = productos.find(x => String(x.id) === id);
+      const id =
+        (addBtn?.dataset?.id) ||
+        (card?.dataset?.id) ||
+        '';
+
+      if (!id) return;
+
+      const p = productos.find(x => String(x.id) === String(id));
       if (!p) return;
 
-      if (p.activo === false) return;
-
-      const cant = Number($('cantProducto')?.value || 1) || 1;
-      addItem(p, cant);
+      addItem(p, 1);
     };
+  }
+
+  function bindCatalogUI() {
+    const buscador = $('catalogBuscar');
+    const pills = $('catalogPills');
+    const grid = $('catalogGrid');
+    const empty = $('catalogEmpty');
+    if (!buscador || !pills || !grid || !empty) return;
+
+    buscador.addEventListener('input', () => renderCatalogGrid());
+
+    renderCatalogPills();
+    renderCatalogGrid();
   }
 
   // -------------------------
@@ -445,15 +480,18 @@
     el.style.display = text ? 'block' : 'none';
   }
 
-  function tipoLabel(tipo) {
+  function tipoLabel(tipoRaw) {
+    const tipo = String(tipoRaw || 'PARTICULAR').toUpperCase();
     switch (tipo) {
-      case 'HABITUAL': return 'Habitual';
-      case 'TAPICERO': return 'Tapicero';
-      default: return 'Consumidor final';
+      case 'HABITUAL': return 'Cliente Habitual (-5%)';
+      case 'TAPICERO': return 'Tapicero (-10%)';
+      case 'MODISTA': return 'Modista (-15%)';
+      case 'PARTICULAR':
+      default: return 'Particular';
     }
   }
 
-    // -------------------------
+  // -------------------------
   // Anti-duplicados (Base44-like): buscar y sugerir similares
   // -------------------------
   function norm(s) {
@@ -464,7 +502,6 @@
     return String(s || '').replace(/\D/g, '');
   }
 
-  // score simple para ordenar sugerencias (más alto = más parecido)
   function scoreSimilar(c, qNombre, qTel, qDni) {
     let score = 0;
 
@@ -476,7 +513,6 @@
     if (qTel && ct && ct.includes(qTel)) score += 4;
     if (qDni && cd && cd.includes(qDni)) score += 5;
 
-    // bonus si coincide “mucho” en nombre (prefijo)
     if (qNombre && cn.startsWith(qNombre)) score += 2;
 
     return score;
@@ -487,15 +523,13 @@
     const qTel = onlyDigits(telefono);
     const qDni = onlyDigits(dni);
 
-    // si no hay nada escrito, no mostrar nada
     if (!qNombre && !qTel && !qDni) return [];
 
-    // reglas: match por nombre (contains), tel, dni
     const similares = clientes
       .map(c => ({ c, score: scoreSimilar(c, qNombre, qTel, qDni) }))
       .filter(x => x.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 3) // max 3 sugerencias
+      .slice(0, 3)
       .map(x => x.c);
 
     return similares;
@@ -525,7 +559,6 @@
       const dniTxt = c.dni ? ` • DNI ${escapeHtml(c.dni)}` : '';
       const tipo = tipoLabel(c.tipo);
 
-      // badges por qué matcheó (info útil)
       const badges = [];
       if (nombre && norm(c.nombre).includes(norm(nombre))) badges.push('Nombre');
       if (tel && onlyDigits(c.telefono).includes(onlyDigits(tel))) badges.push('Tel');
@@ -543,7 +576,6 @@
       `;
     }).join('');
 
-    // click: seleccionar cliente existente y cerrar modal
     cont.onclick = (e) => {
       const item = e.target?.closest?.('.cliSimItem');
       if (!item) return;
@@ -552,25 +584,21 @@
 
       setClienteSeleccionado(Number(id));
 
-      // cerrar modal
       const dlg = $('dlgCliente');
       if (dlg && typeof dlg.close === 'function') dlg.close();
 
-      // limpiar sugerencias/inputs (opcional)
       if ($('cliNombre')) $('cliNombre').value = '';
       if ($('cliTel')) $('cliTel').value = '';
       if ($('cliDni')) $('cliDni').value = '';
       if ($('cliEmail')) $('cliEmail').value = '';
       if ($('cliNotas')) $('cliNotas').value = '';
 
-      // ocultar wrap
-      const wrap = $('cliSimilaresWrap');
-      const cont = $('cliSimilares');
-      if (wrap) wrap.style.display = 'none';
-      if (cont) cont.innerHTML = '';
+      const wrap2 = $('cliSimilaresWrap');
+      const cont2 = $('cliSimilares');
+      if (wrap2) wrap2.style.display = 'none';
+      if (cont2) cont2.innerHTML = '';
     };
   }
-
 
   function actualizarHintClienteSeleccionado() {
     const sel = $('clienteSelect');
@@ -645,7 +673,6 @@
     pop.style.display = 'block';
     clientePopoverOpen = true;
 
-    // default activo: "venta sin cliente"
     clienteActiveIndex = -1;
 
     renderClienteResultados();
@@ -679,7 +706,8 @@
     const nombre = String(c?.nombre || '').toLowerCase();
     const tel = String(c?.telefono || '').toLowerCase();
     const dni = String(c?.dni || '').toLowerCase();
-    return nombre.includes(q) || tel.includes(q) || dni.includes(q);
+    const email = String(c?.email || '').toLowerCase();
+    return nombre.includes(q) || tel.includes(q) || dni.includes(q) || email.includes(q);
   }
 
   function renderClienteResultados() {
@@ -687,8 +715,6 @@
     if (!cont) return;
 
     const q = getClienteFiltroQuery();
-
-    // Querés 2 visibles total => 1 es "Venta sin cliente", quedan (2-1)=1 cliente real
     const maxClientesReales = Math.max(0, CLIENTE_MAX_VISIBLE_TOTAL - 1);
 
     clienteFiltrados = clientes
@@ -727,7 +753,6 @@
 
     cont.innerHTML = html;
 
-    // click select
     cont.onclick = (e) => {
       const item = e.target?.closest?.('.clienteItem');
       if (!item) return;
@@ -744,7 +769,6 @@
         const id = item.dataset.id;
         if (id) setClienteSeleccionado(Number(id));
         closeClientePopover();
-        return;
       }
     };
   }
@@ -753,10 +777,7 @@
     const cont = $('clienteResultados');
     if (!cont) return;
 
-    // ✅ limpiar highlights (ACÁ estaba el bug)
-    cont.querySelectorAll('.clienteItem').forEach(el => {
-      el.classList.remove('is-active');
-    });
+    cont.querySelectorAll('.clienteItem').forEach(el => el.classList.remove('is-active'));
 
     const el =
       clienteActiveIndex === -1
@@ -765,12 +786,9 @@
 
     if (!el) return;
 
-    // ✅ marcar SOLO el activo con clase (sin inline styles)
     el.classList.add('is-active');
 
-    try {
-      el.scrollIntoView({ block: 'nearest' });
-    } catch (_) {}
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (_) {}
   }
 
   function clienteMove(delta) {
@@ -804,42 +822,251 @@
   }
 
   // -------------------------
-  // Descuento
+  // Descuento Wizard (Base44-like)
   // -------------------------
-  function bindDescuento() {
-    const pills = $('descuentoPills');
-    const input = $('descuentoValor');
-    if (!pills || !input) return;
+  function setDescMsg(text, type = 'info') {
+    const el = $('descMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.display = text ? 'block' : 'none';
+    el.className = `notice ${type}`.trim();
+  }
 
-    pills.addEventListener('click', (e) => {
-      const btn = e.target;
-      if (!(btn instanceof HTMLElement)) return;
-      if (!btn.classList.contains('pill')) return;
+  function setWizardEnabled(on) {
+    descWizardEnabled = !!on;
 
-      const tipo = btn.dataset.tipo;
-      if (!tipo) return;
+    if (!descWizardEnabled) {
+      descMotivo = null;
+      descNotas = '';
+      descDefaultPct = 0;
 
-      pills.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
-      btn.classList.add('active');
+      descuentoTipo = 'ninguno';
+      descuentoValor = 0;
 
-      descuentoTipo = tipo;
+      if ($('descuentoValor')) $('descuentoValor').value = '';
+      if ($('descuentoNotas')) $('descuentoNotas').value = '';
+      setDescMsg('', 'info');
+    } else {
+      descuentoTipo = 'ninguno';
+      descuentoValor = 0;
+    }
 
-      if (descuentoTipo === 'ninguno') {
-        descuentoValor = 0;
-        input.value = '';
-        input.disabled = true;
-      } else {
-        input.disabled = false;
-        if (!input.value) input.value = '0';
+    renderDescuentoWizard();
+    renderResumen();
+  }
+
+  function setMotivo(motivoKey) {
+    const m = DESC_MOTIVOS[motivoKey];
+    if (!m) return;
+
+    descMotivo = motivoKey;
+    descDefaultPct = Number(m.preset || 0);
+
+    descuentoTipo = 'porcentaje';
+    descuentoValor = Number(descDefaultPct);
+
+    const inpPct = $('descuentoValor');
+    if (inpPct) inpPct.value = String(descDefaultPct);
+
+    setDescMsg('', 'info');
+    renderDescuentoWizard();
+    renderResumen();
+  }
+
+  function renderDescuentoWizard() {
+    const btnSin = $('btnDescSin');
+    const btnAplicar = $('btnDescAplicar');
+
+    const stepMot = $('descStepMotivos');
+    const stepDet = $('descStepDetalles');
+
+    const help = $('descuentoHelp');
+    const inpPct = $('descuentoValor');
+    const notasEl = $('descuentoNotas');
+    const btnVolver = $('btnDescVolver');
+    const btnConfirmar = $('btnDescConfirmar');
+
+    const reqStar = $('descNotaObligatoria');
+    const reqTxt = $('descNotaReqTxt');
+
+    if (btnSin && btnAplicar) {
+      btnSin.classList.toggle('active', !descWizardEnabled);
+      btnAplicar.classList.toggle('active', descWizardEnabled);
+    }
+
+    if (stepMot) stepMot.style.display = descWizardEnabled ? 'block' : 'none';
+    if (stepDet) stepDet.style.display = (descWizardEnabled && !!descMotivo) ? 'block' : 'none';
+
+    if (stepMot) {
+      stepMot.querySelectorAll('button[data-desc-motivo]').forEach((b) => {
+        const k = b.getAttribute('data-desc-motivo');
+        const active = !!descMotivo && k === descMotivo;
+        b.style.outline = active ? `2px solid rgba(225,29,72,0.45)` : 'none';
+      });
+    }
+
+    const isOtros = descMotivo === 'OTROS';
+    if (reqStar) reqStar.style.display = isOtros ? 'inline' : 'none';
+    if (reqTxt) reqTxt.style.display = isOtros ? 'inline' : 'none';
+
+    if (help) {
+      if (!descWizardEnabled) help.textContent = 'Sin descuento aplicado.';
+      else if (!descMotivo) help.textContent = 'Seleccioná un motivo para continuar.';
+      else {
+        const m = DESC_MOTIVOS[descMotivo];
+        const pct = Number(descuentoValor || 0);
+        help.textContent = `${m?.label || 'Descuento'} • ${pct}%`;
       }
+    }
 
-      renderResumen();
-    });
+    if (btnVolver) btnVolver.disabled = !descWizardEnabled;
+    if (btnConfirmar) btnConfirmar.disabled = !(descWizardEnabled && descMotivo);
 
-    input.addEventListener('input', () => {
-      descuentoValor = Number(input.value || 0);
-      renderResumen();
-    });
+    if (notasEl) {
+      notasEl.placeholder = isOtros
+        ? 'Explicá el motivo del descuento...'
+        : 'Detalles opcionales (rollo completo, bulto, etc.)';
+    }
+
+    if (inpPct) {
+      if (!descMotivo) inpPct.value = '';
+    }
+  }
+
+  function bindDescuentoWizard() {
+    const btnSin = $('btnDescSin');
+    const btnAplicar = $('btnDescAplicar');
+
+    const stepMot = $('descStepMotivos');
+    const inpPct = $('descuentoValor');
+    const notasEl = $('descuentoNotas');
+
+    const btnVolver = $('btnDescVolver');
+    const btnConfirmar = $('btnDescConfirmar');
+
+    if (!btnSin || !btnAplicar) return;
+
+    btnSin.addEventListener('click', () => setWizardEnabled(false));
+    btnAplicar.addEventListener('click', () => setWizardEnabled(true));
+
+    if (stepMot) {
+      stepMot.addEventListener('click', (e) => {
+        const b = e.target?.closest?.('button[data-desc-motivo]');
+        if (!b) return;
+        const k = b.getAttribute('data-desc-motivo');
+        if (!k) return;
+        setMotivo(k);
+      });
+    }
+
+    if (inpPct) {
+      inpPct.addEventListener('focus', () => {
+        const v = String(inpPct.value || '').trim();
+        if (v === '0' || v === '0.0' || v === '0.00') inpPct.value = '';
+      });
+
+      inpPct.addEventListener('blur', () => {
+        if (!descWizardEnabled || !descMotivo) return;
+        const raw = String(inpPct.value || '').trim();
+        if (!raw) {
+          inpPct.value = String(descDefaultPct || 0);
+          descuentoTipo = 'porcentaje';
+          descuentoValor = Number(descDefaultPct || 0);
+          renderResumen();
+        }
+      });
+
+      inpPct.addEventListener('input', () => {
+        if (!descWizardEnabled || !descMotivo) return;
+        const v = Number(inpPct.value || 0);
+        descuentoTipo = 'porcentaje';
+        descuentoValor = isFinite(v) ? Math.max(0, v) : 0;
+        setDescMsg('', 'info');
+        renderDescuentoWizard();
+        renderResumen();
+      });
+    }
+
+    if (notasEl) {
+      notasEl.addEventListener('input', () => {
+        descNotas = String(notasEl.value || '');
+        if (descMotivo === 'OTROS') {
+          if (descNotas.trim().length > 0) setDescMsg('', 'info');
+        }
+      });
+    }
+
+    if (btnVolver) {
+      btnVolver.addEventListener('click', () => {
+        descMotivo = null;
+        descDefaultPct = 0;
+        descNotas = '';
+        descuentoTipo = 'ninguno';
+        descuentoValor = 0;
+        if (inpPct) inpPct.value = '';
+        if (notasEl) notasEl.value = '';
+        setDescMsg('', 'info');
+        renderDescuentoWizard();
+        renderResumen();
+      });
+    }
+
+    if (btnConfirmar) {
+      btnConfirmar.addEventListener('click', () => {
+        if (!descWizardEnabled || !descMotivo) {
+          setDescMsg('Seleccioná un motivo.', 'error');
+          return;
+        }
+
+        const pct = Number(descuentoValor || 0);
+        if (!isFinite(pct) || pct < 0) {
+          setDescMsg('El porcentaje es inválido.', 'error');
+          return;
+        }
+
+        if (descMotivo === 'OTROS') {
+          const txt = String($('descuentoNotas')?.value || '').trim();
+          if (!txt) {
+            setDescMsg('En "Otros" el motivo es obligatorio.', 'error');
+            return;
+          }
+        }
+
+        const m = DESC_MOTIVOS[descMotivo];
+        const motivoTxt = m?.label || 'Descuento';
+
+        const notasDescuento = String($('descuentoNotas')?.value || '').trim();
+        if (notasDescuento) {
+          const notasBox = $('notas');
+          if (notasBox) {
+            const prev = String(notasBox.value || '').trim();
+            const tag = `[DESCUENTO: ${motivoTxt} ${Number(pct)}%] ${notasDescuento}`;
+            notasBox.value = prev ? `${prev}\n${tag}` : tag;
+          }
+        }
+
+        setDescMsg('Descuento aplicado.', 'ok');
+        renderDescuentoWizard();
+        renderResumen();
+      });
+    }
+
+    renderDescuentoWizard();
+  }
+
+  function resetDescuentoWizard() {
+    descWizardEnabled = false;
+    descMotivo = null;
+    descNotas = '';
+    descDefaultPct = 0;
+    descuentoTipo = 'ninguno';
+    descuentoValor = 0;
+
+    if ($('descuentoValor')) $('descuentoValor').value = '';
+    if ($('descuentoNotas')) $('descuentoNotas').value = '';
+
+    setDescMsg('', 'info');
+    renderDescuentoWizard();
   }
 
   // -------------------------
@@ -865,7 +1092,7 @@
       Number(pagosMixtos.DEBITO || 0) +
       Number(pagosMixtos.CREDITO || 0) +
       Number(pagosMixtos.TRANSFERENCIA || 0) +
-      Number(pagosMixtos.MERCADO_PAGO || 0)
+      Number(pagosMixtos.QR || 0)
     );
   }
 
@@ -889,7 +1116,8 @@
       ['pagoDebito', 'DEBITO'],
       ['pagoCredito', 'CREDITO'],
       ['pagoTransferencia', 'TRANSFERENCIA'],
-      ['pagoMP', 'MERCADO_PAGO']
+      ['pagoQR', 'QR'],
+      ['pagoMP', 'QR']
     ];
 
     for (const [id, key] of map) {
@@ -976,8 +1204,7 @@
         cantidad: Number(it.cantidad),
         precio_unitario: Number(it.precio_unitario),
         subtotal: Number(it.cantidad) * Number(it.precio_unitario),
-        tipo: it.tipo || (isTelaItem(it) ? 'TELA' : 'PRODUCTO'),
-        meta: isTelaItem(it) ? (it.meta || {}) : undefined
+        tipo: 'PRODUCTO'
       };
     });
 
@@ -1005,22 +1232,15 @@
       showMsg('Venta registrada correctamente.', 'ok');
 
       items = [];
-      descuentoTipo = 'ninguno';
-      descuentoValor = 0;
+      resetDescuentoWizard();
+
       modoMixto = false;
       metodoPago = 'EFECTIVO';
-      pagosMixtos = { EFECTIVO: 0, DEBITO: 0, CREDITO: 0, TRANSFERENCIA: 0, MERCADO_PAGO: 0 };
-
-      const dv = $('descuentoValor');
-      if (dv) { dv.value = ''; dv.disabled = true; }
-
-      const dp = $('descuentoPills');
-      dp?.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
-      dp?.querySelector('.pill[data-tipo="ninguno"]')?.classList.add('active');
+      pagosMixtos = { EFECTIVO: 0, DEBITO: 0, CREDITO: 0, TRANSFERENCIA: 0, QR: 0 };
 
       renderPagoPills();
 
-      ['pagoEfectivo', 'pagoDebito', 'pagoCredito', 'pagoTransferencia', 'pagoMP'].forEach(id => {
+      ['pagoEfectivo', 'pagoDebito', 'pagoCredito', 'pagoTransferencia', 'pagoQR', 'pagoMP'].forEach(id => {
         const el = $(id);
         if (el) el.value = 0;
       });
@@ -1083,7 +1303,6 @@
       if (e.key === 'Enter') {
         e.preventDefault();
         clienteSelectActive();
-        return;
       }
     });
 
@@ -1114,14 +1333,13 @@
       if (clientePopoverOpen) posicionarPopover();
     }, true);
 
-    // Clientes modal
+    // Clientes modal (crear)
     $('btnNuevoCliente')?.addEventListener('click', (e) => {
-  e.preventDefault?.();
-  const dlg = $('dlgCliente');
-  if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
-  setTimeout(() => renderClientesSimilaresEnModal(), 0);
-});
-
+      e.preventDefault?.();
+      const dlg = $('dlgCliente');
+      if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+      setTimeout(() => renderClientesSimilaresEnModal(), 0);
+    });
 
     $('btnCerrarClienteDlg')?.addEventListener('click', (e) => {
       e.preventDefault?.();
@@ -1129,13 +1347,9 @@
       if (dlg && typeof dlg.close === 'function') dlg.close();
     });
 
-        // Anti-duplicados: actualizar sugerencias al tipear
     ['cliNombre', 'cliTel', 'cliDni'].forEach((id) => {
-      $(id)?.addEventListener('input', () => {
-        renderClientesSimilaresEnModal();
-      });
+      $(id)?.addEventListener('input', () => renderClientesSimilaresEnModal());
     });
-
 
     $('btnGuardarCliente')?.addEventListener('click', async (e) => {
       e.preventDefault?.();
@@ -1145,7 +1359,7 @@
       const telefono = ($('cliTel')?.value || '').trim();
       const dni = ($('cliDni')?.value || '').trim();
       const email = ($('cliEmail')?.value || '').trim();
-      const tipo = ($('cliTipo')?.value || 'CONSUMIDOR_FINAL');
+      const tipo = String($('cliTipo')?.value || 'PARTICULAR').toUpperCase();
       const notasCli = ($('cliNotas')?.value || '').trim();
 
       if (!nombre) {
@@ -1153,7 +1367,6 @@
         return;
       }
 
-            // Si hay posibles duplicados, pedir confirmación antes de crear
       const similares = buscarClientesSimilares(nombre, telefono, dni);
       if (similares.length > 0) {
         const top = similares[0];
@@ -1167,7 +1380,6 @@
           return;
         }
       }
-
 
       try {
         const nuevo = await fetchJSON(`${API}/clientes`, {
@@ -1186,15 +1398,13 @@
         clientes = await fetchJSON(`${API}/clientes`);
         renderClientesSelect();
 
-        if (nuevo?.id) {
-          setClienteSeleccionado(nuevo.id);
-        }
+        if (nuevo?.id) setClienteSeleccionado(nuevo.id);
 
         if ($('cliNombre')) $('cliNombre').value = '';
         if ($('cliTel')) $('cliTel').value = '';
         if ($('cliDni')) $('cliDni').value = '';
         if ($('cliEmail')) $('cliEmail').value = '';
-        if ($('cliTipo')) $('cliTipo').value = 'CONSUMIDOR_FINAL';
+        if ($('cliTipo')) $('cliTipo').value = 'PARTICULAR';
         if ($('cliNotas')) $('cliNotas').value = '';
 
         const dlg = $('dlgCliente');
@@ -1209,21 +1419,18 @@
       }
     });
 
-    // Productos modal binds
+    // Productos: ahora NO abrimos modal.
+    // El botón solo lleva el foco al buscador del catálogo.
     $('btnAgregarProducto')?.addEventListener('click', () => {
-      openDlgProductos();
-      renderCategoriasSelect();
-      renderProductosGrid();
+      const input = $('catalogBuscar');
+      if (input) {
+        input.focus();
+        input.select?.();
+      }
     });
 
-    $('btnCerrarDlg')?.addEventListener('click', closeDlgProductos);
-    $('btnCerrarDlg2')?.addEventListener('click', closeDlgProductos);
-
-    $('buscarProducto')?.addEventListener('input', renderProductosGrid);
-    $('filtroCategoria')?.addEventListener('change', renderProductosGrid);
-
-    // Descuento
-    bindDescuento();
+    // Descuento (Wizard)
+    bindDescuentoWizard();
 
     // Pago
     renderPagoPills();
@@ -1239,7 +1446,7 @@
         Number(pagosMixtos.DEBITO) +
         Number(pagosMixtos.CREDITO) +
         Number(pagosMixtos.TRANSFERENCIA) +
-        Number(pagosMixtos.MERCADO_PAGO);
+        Number(pagosMixtos.QR);
 
       const ef = Math.max(0, total - otros);
       pagosMixtos.EFECTIVO = ef;
@@ -1281,8 +1488,7 @@
 
     try {
       productos = await fetchJSON(`${API}/productos`);
-      renderCategoriasSelect();
-      renderProductosGrid();
+      bindCatalogUI();
     } catch (e) {
       console.warn('No pude cargar productos:', e.message);
     }

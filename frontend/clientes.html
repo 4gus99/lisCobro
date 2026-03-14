@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sedería – Clientes</title>
+  <link rel="stylesheet" href="./pos.css">
+</head>
+<body>
+
+  <div id="app"></div>
+
+  <!-- 0) Core helpers (App) -->
+  <script src="js/app.js"></script>
+
+  <!-- Layout -->
+  <script src="js/layout.js"></script>
+
+  <!-- Boot -->
+  <script>
+    (function bootClientes() {
+      window.renderLayout({
+        containerId: 'app',
+        active: 'clientes',
+        title: 'Clientes',
+        subtitle: 'Buscá, creá y editá clientes'
+      });
+
+      const page = document.getElementById('pageContent');
+      if (!page) return;
+
+      page.innerHTML = `
+        <div class="card" style="padding:14px;">
+          <div class="row" style="justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+              <div style="font-weight:900;">Listado de clientes</div>
+              <div class="small" style="opacity:.85;">Buscá por nombre o teléfono.</div>
+            </div>
+            <div class="row" style="gap:10px;">
+              <button class="btn" id="btnRefrescar" type="button">Refrescar</button>
+              <button class="cta" id="btnNuevo" type="button">Nuevo cliente</button>
+            </div>
+          </div>
+
+          <div style="height:12px;"></div>
+
+          <div class="grid" style="grid-template-columns:1fr 260px; gap:12px;">
+            <div>
+              <div class="small" style="margin-bottom:6px;">Buscar</div>
+              <input class="input" id="qClientes" type="text" placeholder="Nombre / Teléfono..." />
+            </div>
+            <div>
+              <div class="small" style="margin-bottom:6px;">Acción</div>
+              <button class="btn" id="btnBuscar" type="button" style="width:100%;">Buscar</button>
+            </div>
+          </div>
+
+          <div class="notice info" id="clientesMsg" style="display:none; margin-top:12px;"></div>
+        </div>
+
+        <div style="height:14px;"></div>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+          <div style="padding:14px; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="font-weight:900;">Resultados</div>
+            <div class="small" style="opacity:.85;">Se muestran hasta 200 resultados.</div>
+          </div>
+
+          <div style="overflow:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+              <thead>
+                <tr style="text-align:left; opacity:.9;">
+                  <th style="padding:12px 14px;">Nombre</th>
+                  <th style="padding:12px 14px;">Teléfono</th>
+                  <th style="padding:12px 14px;">Tipo</th>
+                  <th style="padding:12px 14px;">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="clientesTbody">
+                <tr><td colspan="4" style="padding:14px; opacity:.85;">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Modal (si tu clientes.js lo usa) -->
+        <div class="modal" id="clienteModal" style="display:none;"></div>
+      `;
+
+      function loadScriptOnce(src, id) {
+        return new Promise((resolve, reject) => {
+          if (id && document.getElementById(id)) return resolve();
+          const s = document.createElement('script');
+          if (id) s.id = id;
+          const v = Date.now();
+          s.src = src + (src.includes('?') ? '&' : '?') + 'v=' + v;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+          document.body.appendChild(s);
+        });
+      }
+
+      loadScriptOnce('./js/clientes.js', 'js-clientes')
+        .then(() => {
+          if (typeof window.initClientes === 'function') window.initClientes();
+          else console.error('initClientes no existe en ./js/clientes.js');
+        })
+        .catch((e) => console.error(e));
+    })();
+  </script>
+
+</body>
+</html>
+          

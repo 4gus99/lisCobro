@@ -4,20 +4,24 @@ const router = express.Router();
 
 const {
   getTurnoAbierto,
+  getTurnoActivo,
   abrirCaja,
   getResumenTurnoAbierto,
   cerrarCaja,
   registrarEgreso,
-  getMovimientosTurnoActivo,
-  listTurnos,
-  getResumenPorTurnoId,
-  debugCaja
+  listTurnos
 } = require('../controllers/caja.controller');
 
 /**
  * GET /api/caja/turno-abierto
  */
 router.get('/turno-abierto', getTurnoAbierto);
+
+/**
+ * GET /api/caja/turno-activo
+ * Alias común para compat con frontend
+ */
+router.get('/turno-activo', getTurnoActivo);
 
 /**
  * POST /api/caja/abrir
@@ -42,23 +46,8 @@ router.post('/cerrar', cerrarCaja);
 router.post('/egreso', registrarEgreso);
 
 /**
- * GET /api/caja/movimientos/activo
- */
-router.get('/movimientos/activo', getMovimientosTurnoActivo);
-
-/**
  * GET /api/caja/turnos
  */
 router.get('/turnos', listTurnos);
-
-/**
- * GET /api/caja/resumen/:turnoId
- */
-router.get('/resumen/:turnoId', getResumenPorTurnoId);
-
-/**
- * DEBUG
- */
-router.get('/__debug', debugCaja);
 
 module.exports = router;
